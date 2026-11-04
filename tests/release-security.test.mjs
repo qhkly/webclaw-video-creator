@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { checkRelease } from '../scripts/check-release-security.mjs';
+import { checkRelease, SUPPORT_UI_TGZ } from '../scripts/check-release-security.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -12,7 +12,7 @@ function fixture(files = {}) {
   const dir = mkdtempSync(path.join(tmpdir(), 'vc-release-'));
   cpSync(path.join(repo, 'package.json'), path.join(dir, 'package.json'));
   mkdirSync(path.join(dir, 'vendor'));
-  cpSync(path.join(repo, 'vendor/webcode-support-ui-0.1.6.tgz'), path.join(dir, 'vendor/webcode-support-ui-0.1.6.tgz'));
+  cpSync(path.join(repo, SUPPORT_UI_TGZ.file), path.join(dir, SUPPORT_UI_TGZ.file));
   cpSync(path.join(repo, 'src-tauri/src/commands/support_commands.rs'), path.join(dir, 'src-tauri/src/commands/support_commands.rs'), { recursive: true });
   for (const [name, content] of Object.entries(files)) {
     mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });
@@ -44,7 +44,7 @@ test('planted secrets, signing code and copied UI are caught', () => {
 test('a tampered or missing tarball fails; a Rust relay that sends identity fields fails', () => {
   const dir = fixture();
   try {
-    writeFileSync(path.join(dir, 'vendor/webcode-support-ui-0.1.6.tgz'), 'not the pinned build');
+    writeFileSync(path.join(dir, SUPPORT_UI_TGZ.file), 'not the pinned build');
     assert.ok(rules(dir).includes('support-ui-tarball'));
     writeFileSync(path.join(dir, 'src-tauri/src/commands/support_commands.rs'), 'json!({ "uid": "u_x", "subject_token_type": "support_grant" })');
     assert.ok(rules(dir).includes('ticket-relay'));

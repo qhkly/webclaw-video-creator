@@ -17,7 +17,7 @@ WebClaw Video Creator 是对外销售的桌面产品（官网、会员、store �
   └─ Widget ──Authorization: Bearer <票据>──▶ support.qhkly.com（Worker 用 Auth 的 JWKS 离线验签）
 ```
 
-- **共享 UI 不复制源码**：依赖 `vendor/webcode-support-ui-0.1.6.tgz`（与 webclaw-platform、webclaw-store 同一个文件，sha256 `de132bec…de70`），`package-lock.json` 锁 integrity。升级 = 换 tgz + 改 `scripts/check-release-security.mjs` 里的钉死哈希。
+- **共享 UI 不复制源码**：依赖 `vendor/webcode-support-ui-0.1.6.tgz`（与 webclaw-platform、webclaw-store 同一个文件，sha256 `de132bec…de70`），`package-lock.json` 锁 integrity。升级一律走下面「自动同步适配器」，不要手工换 tgz。
 - **客户端不签名、不持有生产密钥、不带 client_secret**：公开客户端只持有 Auth 在登录时发的 per-user `support_grant`（可吊销、每次使用轮换、只能换客服票据）。它和现有 `account.json` 一样放在应用数据目录（0600），**不进前端**，UI 只拿到 `{ticket, uid, expiresAt}`。
 - **grant 串行轮换**（Auth 规定：已轮换的旧 grant 再出现 = 被盗，整条 family 作废）：`support_commands.rs` 在 `io_lock` 下完成 读取 → 请求 → 先落盘新 grant → 再返回票据；429 响应里带回的新 grant 同样落盘；网络失败保留原 grant。票据在内存里按用户缓存到剩余 <60 秒。
 - 登录请求新增 `support_grant: true`（只在显式为 true 时 Auth 才发；没登记 support 的环境得到 `null`，整个客服入口降级为「暂未开通」）。
@@ -73,3 +73,22 @@ npm run build && npm run check:release
 
 - grant 与会话 token 同放在 `account.json`（0600）。Auth 建议放系统钥匙串；本应用现有账号存储尚未迁移，作为后续统一改造项。
 - Auth 响应在网络层丢失时，grant 可能已被轮换而本地还是旧值；下次使用会触发 Auth 的「疑似被盗」吊销，应用收到 `invalid_grant` 后清除 grant 并提示重新登录。这是 Auth 协议的固有取舍。
+
+## 共享客服 UI 自动同步适配器（`scripts/sync-support-ui.mjs`）
+
+供中央同步器按「已提交且已发布」的 webcode-support 版本调用；不用 npm registry，不拉 latest，不推送、不部署。
+
+```bash
+npm run check:support-ui            # 只校验已锁定版本（离线）；npm run dev 前自动执行（predev）
+node scripts/sync-support-ui.mjs --check --json --source <webcode-support> --commit <sha> --version <x.y.z>
+                                    # 额外报告目标是否已安装：state=up-to-date 退出 0；update-needed 退出 3
+node scripts/sync-support-ui.mjs --apply --source <webcode-support> --commit <sha> --version <x.y.z> \
+        --published-ref origin/main [--expect-sha256 <hex>] [--allow-downgrade]
+```
+
+- **校验（--check）**：`package.json` 依赖 = `vendor/support-ui.lock.json` = `check-release-security.mjs` 钉死的文件名与 sha256 = tgz 实际哈希 = `package-lock.json` integrity；tgz 无链接/越界路径/test/demo/密钥文件；包内无 `SECRET_PATTERNS`；包为 ESM 且零运行时依赖；导出 `.`、`./widget` 且无 DOM 的 Node 里可 import，且含本应用用到的 `hostCredentials/createSupportClient/createSupportSession/createSupportWidget`，并含宿主翻译键 `humanWaitHint`。
+- **应用（--apply）**：必须给 `--published-ref`（远端跟踪分支或 tag，且包含该 commit）；用 `git archive <commit> ui` 构建（忽略工作区未提交改动），`ui/package.json` 版本必须等于 `--version`，rollup 必须与源 lock 一致；通过兼容与安全检查后一次性更新 tgz、`package.json`、`package-lock.json`、门禁钉死哈希、`support-ui.lock.json`（记录 commit、ui tree、publishedRef、rollup 版本）。任何一步失败都会还原所有文件。同一 version+commit 重跑不改任何文件；降级需 `--allow-downgrade`。
+- 应用后由调用方执行：`npm ci && npm run build && npm run check:release && npm test && (cd src-tauri && cargo test)`。
+- 宿主 API（`hostCredentials` 的 `support_ticket` 中转、`translate` 回调、主题、权限）都在应用代码里，适配器不改动。
+- 当前 0.1.6 为 legacy 记录（无源 commit）；首次 `--apply` 后获得完整 provenance。
+- 测试：`tests/support-ui-sync.test.mjs`（临时 git 源仓库，覆盖应用、幂等、未发布/版本不符/哈希不符/降级/缺 API/泄密的回滚）。

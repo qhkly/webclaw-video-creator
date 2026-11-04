@@ -19,7 +19,7 @@ const SKIP_DIRS = new Set(['node_modules', 'target', '.git', 'assets']);
 const SKIP_FILES = new Set(['check-release-security.mjs']); // this file names the patterns
 const TEXT = /\.(ts|tsx|js|jsx|mjs|cjs|json|html|css|rs|toml|md|txt|map)$/i;
 
-const SECRET_PATTERNS = [
+export const SECRET_PATTERNS = [
   [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, 'private key material'],
   [/SUPPORT_TICKET_SIGNING_KEY|SUPPORT_UID_KEY|SUPPORT_TICKET_EXTRA_JWKS/, 'Auth support signing/uid secret name'],
   [/SIGN_SECRET(_[A-Z0-9_]+)?\b/, 'legacy support signing secret name'],

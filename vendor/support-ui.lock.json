@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "package": "@webcode/support-ui",
+  "version": "0.1.6",
+  "file": "vendor/webcode-support-ui-0.1.6.tgz",
+  "sha256": "342b1f3a8124d1705ce4c2f7d47a924c272c12f8171ac42d7993249178919975",
+  "integrity": "sha512-nC66WM6w6cOYfwhsZLH/nA7fHTFt2WKKIrwqvQFLDpm0qbRHq5e+LEL01IHTEfZsXZKstytFiWPW8+OA2etPPA==",
+  "source": null,
+  "note": "legacy: repacked from webcode-support 010f5fb/26f9613 (per docs/support-widget.md, unverified); no recorded source commit. First --apply from a published commit replaces this with full provenance.",
+  "exports": []
+}

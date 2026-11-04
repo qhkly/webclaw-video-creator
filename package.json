@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/sync-support-ui.mjs --check",
     "dev": "vite --host 127.0.0.1",
     "mcp": "node mcp/server.mjs",
     "mcp:chatgpt": "node mcp/chatgpt-bridge.mjs",
@@ -15,6 +16,8 @@
     "remotion:preview": "remotion preview remotion/src/index.ts",
     "remotion:render": "node scripts/render.mjs",
     "test": "node --test --test-force-exit \"tests/*.test.mjs\" \"account-service/test/*.test.mjs\"",
+    "check:support-ui": "node scripts/sync-support-ui.mjs --check",
+    "sync:support-ui": "node scripts/sync-support-ui.mjs",
     "check:release": "node scripts/check-release-security.mjs"
   },
   "dependencies": {
