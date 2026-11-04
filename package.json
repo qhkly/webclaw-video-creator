@@ -18,7 +18,10 @@
     "test": "node --test --test-force-exit \"tests/*.test.mjs\" \"account-service/test/*.test.mjs\"",
     "check:support-ui": "node scripts/sync-support-ui.mjs --check",
     "sync:support-ui": "node scripts/sync-support-ui.mjs",
-    "check:release": "node scripts/check-release-security.mjs"
+    "check:release": "node scripts/check-release-security.mjs",
+    "test:e2e": "node scripts/verify.mjs e2e",
+    "verify:quick": "node scripts/verify.mjs quick",
+    "verify:full": "node scripts/verify.mjs full"
   },
   "dependencies": {
     "@duyquangnvx/edge-tts": "^3.0.3",
