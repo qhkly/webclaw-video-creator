@@ -53,9 +53,12 @@ test('theme follows the app: accent hex only, radius clamped, colour scheme from
 
 // ---- Real Worker ----
 
-function setup({ mode = 'ticket_only', lang = 'zh-CN' } = {}) {
+function setup({ mode = 'ticket_only', lang = 'zh-CN', ai = false } = {}) {
   const auth = authSimulator();
-  const h = makeEnv({ SUPPORT_TICKET_TENANTS: auth.tenants(mode) });
+  // The current Worker answers 409 ai_unavailable to "resume AI" unless the product's AI is really on:
+  // a per-app ai_settings row with mode=auto AND the global AI_AUTO_REPLY_ENABLED switch.
+  const h = makeEnv({ SUPPORT_TICKET_TENANTS: auth.tenants(mode), ...(ai ? { AI_AUTO_REPLY_ENABLED: 'true' } : {}) });
+  if (ai) h.db.prepare("INSERT INTO ai_settings(app, mode) VALUES(?, 'auto')").run(APP);
   const dom = new JSDOM('<!doctype html><html data-theme="light"><head><title>Video Creator</title></head><body></body></html>', { pretendToBeVisual: true });
   const state = { user: auth.uidOf(1), requests: 0, fail: null };
   const requestTicket = async () => {
@@ -119,7 +122,7 @@ test('attachment: png goes up, is stored under this user only, and a forged key 
 });
 
 test('handoff to a human shows the host-language wait hint, then hides it when AI resumes', { skip: skipReason }, async () => {
-  const t = setup();
+  const t = setup({ ai: true });
   await begin(t);
   await t.session.send({ text: '我想找人工', lang: 'zh-CN' });
   await t.session.requestHuman({ lang: 'zh-CN' });
