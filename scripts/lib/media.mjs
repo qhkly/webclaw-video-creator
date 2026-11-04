@@ -1,4 +1,6 @@
-import { access, constants } from 'node:fs/promises';
+import { access, constants, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 
 /** Resolve an ffmpeg binary: FFMPEG_PATH env, then ffmpeg-static, then `ffmpeg` on PATH. */
@@ -26,12 +28,51 @@ export async function findFfmpeg() {
   return 'ffmpeg';
 }
 
+const filterFileOptionCache = new Map();
+
+/**
+ * The FFmpeg option that reads a filter graph from a file. FFmpeg >= 7 spells it `-/filter_complex <file>`;
+ * `-filter_complex_script` was deprecated in 2024 and removed by FFmpeg 9, while older builds (e.g. the
+ * bundled ffmpeg-static v5) only know the latter. We probe once per binary with a tiny real filter graph
+ * (before any export starts, so there is no partial output or misleading progress) and use the modern
+ * option whenever it works. Only a clean probe failure selects the legacy option; the export itself is
+ * never retried, so real encode/file errors still surface.
+ */
+export async function filterComplexFileArgs(ffmpeg, filterPath) {
+  let option = filterFileOptionCache.get(ffmpeg);
+  if (!option) {
+    option = await probeFilterFileOption(ffmpeg);
+    filterFileOptionCache.set(ffmpeg, option);
+  }
+  return [option, filterPath];
+}
+
+async function probeFilterFileOption(ffmpeg) {
+  const probeDir = await mkdtemp(join(tmpdir(), 'webclaw-probe-'));
+  try {
+    const graphPath = join(probeDir, 'probe-filter.txt');
+    await writeFile(graphPath, '[0:v]null[outv]');
+    for (const option of ['-/filter_complex', '-filter_complex_script']) {
+      const { code } = await run(ffmpeg, [
+        '-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=c=black:s=16x16:r=1:d=1',
+        option, graphPath, '-map', '[outv]', '-frames:v', '1', '-f', 'null', '-',
+      ]);
+      if (code === 0) {
+        return option;
+      }
+    }
+    throw new Error(`${ffmpeg} 不支持从文件读取 filter graph（-/filter_complex 与 -filter_complex_script 均不可用）`);
+  } finally {
+    await rm(probeDir, { recursive: true, force: true });
+  }
+}
+
 /** Run a process, collecting stdout/stderr. `onStderrLine` receives each stderr line as it arrives. */
-export function run(command, args, { onStdoutLine, onStderrLine } = {}) {
+export function run(command, args, { onStdoutLine, onStderrLine, env } = {}) {
   return new Promise((resolvePromise, rejectPromise) => {
     let child;
     try {
-      child = spawn(command, args, { stdio: ['ignore', 'pipe', 'pipe'] });
+      child = spawn(command, args, { stdio: ['ignore', 'pipe', 'pipe'], ...(env ? { env } : {}) });
     } catch (error) {
       rejectPromise(error);
       return;

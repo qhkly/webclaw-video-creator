@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildCutFilter, normalizeRanges } from './lib/cut-filter.mjs';
-import { emit, fail, findFfmpeg, parseArgs, probeMedia, run } from './lib/media.mjs';
+import { emit, fail, filterComplexFileArgs, findFfmpeg, parseArgs, probeMedia, run } from './lib/media.mjs';
 import { WATERMARK_ASSET, fitShortSide, limitsFromArgs, watermarkBox } from './lib/plan.mjs';
 
 const WATERMARK_PATH = join(dirname(fileURLToPath(import.meta.url)), 'assets', WATERMARK_ASSET.file);
@@ -68,10 +68,6 @@ async function exportCut() {
 
   await mkdir(dirname(output), { recursive: true });
   const tempDir = await mkdtemp(join(tmpdir(), 'webclaw-cut-'));
-  const filterPath = join(tempDir, 'filter.txt');
-  await writeFile(filterPath, buildCutFilter(ranges, media, { scale, watermark }));
-  emit({ type: 'progress', percent: 1, message: `开始导出 ${ranges.length} 个片段…` });
-
   const ext = extname(output).toLowerCase();
   const codecArgs =
     ext === '.webm'
@@ -80,6 +76,12 @@ async function exportCut() {
   const mapArgs = [...(media.hasVideo ? ['-map', '[outv]'] : []), ...(media.hasAudio ? ['-map', '[outa]'] : [])];
 
   try {
+    const filterPath = join(tempDir, 'filter.txt');
+    await writeFile(filterPath, buildCutFilter(ranges, media, { scale, watermark }));
+    // Probe FFmpeg's filter-file option before announcing progress, so an unusable binary fails without "exporting".
+    const filterFileArgs = await filterComplexFileArgs(ffmpeg, filterPath);
+    emit({ type: 'progress', percent: 1, message: `开始导出 ${ranges.length} 个片段…` });
+
     const { code, stderr } = await run(
       ffmpeg,
       [
@@ -87,7 +89,7 @@ async function exportCut() {
         '-i', input,
         // A single still frame: overlay repeats it for the whole video (eof_action=repeat).
         ...(watermark ? ['-i', WATERMARK_PATH] : []),
-        '-filter_complex_script', filterPath,
+        ...filterFileArgs,
         ...mapArgs, ...codecArgs,
         '-progress', 'pipe:1', output,
       ],
