@@ -4,7 +4,7 @@
 //   node scripts/verify.mjs full   -> quick + e2e + cargo check of src-tauri
 // Missing node_modules is reported as an environment failure (exit 2), never as a pass.
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync } from 'node:fs';
+import { accessSync, constants, existsSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -12,9 +12,36 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 process.chdir(root);
 const mode = process.argv[2] ?? 'quick';
 
+// `.package-lock.json` only records npm's own bookkeeping: it can exist while the real packages are
+// gone or half-installed (observed: ERR_MODULE_NOT_FOUND for @webcode/support-ui with the marker
+// present). So verify the specific packages the suites actually import at runtime. Missing ones are
+// an environment failure (exit 2), never a pass.
 if (!existsSync('node_modules/.package-lock.json')) {
   console.error('verify: node_modules missing - run `npm ci` first (environment problem, NOT a pass).');
   process.exit(2);
+}
+const criticalDeps = [
+  'jsdom', // tests/support.test.mjs + account-service worker tests
+  '@webcode/support-ui', // src/lib/support.ts via tests/support.test.mjs
+  'remotion', // render pipeline (e2e/full)
+  'ffmpeg-static', // bundled FFmpeg binary (e2e/full)
+  'ai', // agent/chat streams (tests/agent.test.mjs)
+];
+const missing = criticalDeps.filter((d) => !existsSync(join('node_modules', ...d.split('/'), 'package.json')));
+if (missing.length) {
+  console.error(`verify: node_modules incomplete - missing ${missing.join(', ')} - run \`npm ci\` first (environment problem, NOT a pass).`);
+  process.exit(2);
+}
+// ffmpeg-static ships its binary via an install script; if the exec bit is missing (seen on fresh
+// npm ci), findFfmpeg silently falls back to whatever `ffmpeg` is on PATH, which may be a different
+// version. Warn so the environment difference is visible, but do not fail: PATH fallback is valid.
+const bundledFfmpeg = join('node_modules', 'ffmpeg-static', 'ffmpeg');
+if (existsSync(bundledFfmpeg)) {
+  try {
+    accessSync(bundledFfmpeg, constants.X_OK);
+  } catch {
+    console.error(`verify: WARNING ${bundledFfmpeg} is not executable; PATH ffmpeg will be used - consider \`chmod +x ${bundledFfmpeg}\` or reinstall.`);
+  }
 }
 
 const testFiles = (dir) => readdirSync(dir).filter((f) => f.endsWith('.test.mjs')).map((f) => join(dir, f));

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "quick": {
+    "command": "npm run test:quick",
+    "timeoutSecs": 900,
+    "description": "Real Node unit/integration tests without FFmpeg export e2e"
+  },
+  "full": {
+    "command": "npm run test:quick && npm run test:e2e && cargo check --manifest-path src-tauri/Cargo.toml",
+    "timeoutSecs": 1800,
+    "description": "Quick tests + real FFmpeg export e2e + Rust build check"
+  }
+}

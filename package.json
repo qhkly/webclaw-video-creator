@@ -21,7 +21,8 @@
     "check:release": "node scripts/check-release-security.mjs",
     "test:e2e": "node scripts/verify.mjs e2e",
     "verify:quick": "node scripts/verify.mjs quick",
-    "verify:full": "node scripts/verify.mjs full"
+    "verify:full": "node scripts/verify.mjs full",
+    "test:quick": "node scripts/verify.mjs quick"
   },
   "dependencies": {
     "@duyquangnvx/edge-tts": "^3.0.3",
