@@ -1,0 +1,7 @@
+{
+  "name": "webclaw-video-creator-site",
+  "compatibility_date": "2026-11-27",
+  "workers_dev": false,
+  "routes": [{ "pattern": "video.qhkly.com", "custom_domain": true }],
+  "assets": { "directory": ".", "html_handling": "auto-trailing-slash" }
+}

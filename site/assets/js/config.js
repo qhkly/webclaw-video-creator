@@ -6,9 +6,9 @@
 (function () {
   'use strict';
   window.WVC_CONFIG = {
-    /* Official site origin. Placeholder until the domain is finalized —
+    /* Official site origin. Production domain —
        also drives canonical, hreflang, og:url and the JSON-LD url. */
-    siteUrl: 'https://creator.qhkly.com',
+    siteUrl: 'https://video.qhkly.com',
 
     /* Download: the release workflow (.github/workflows/release.yml) publishes
        installers for macOS (arm64 + Intel), Windows (x64) and Linux (x64 + arm64)
@@ -18,12 +18,12 @@
     repoUrl: 'https://github.com/qhkly/webclaw-video-creator',
     issuesUrl: 'https://github.com/qhkly/webclaw-video-creator/issues',
 
-    /* Purchase: WebClaw Store product page (30-day free trial / yearly / lifetime). */
+    /* Purchase: WebClaw Store product page (free / monthly / yearly). */
     storeUrl: 'https://store.qhkly.com/zh/products/webclaw-video-creator',
     storeUrlEn: 'https://store.qhkly.com/en/products/webclaw-video-creator',
     storeHomeUrl: 'https://store.qhkly.com',
 
     /* Shown in the hero and the final CTA; keep in sync with src-tauri/tauri.conf.json. */
-    version: '0.1.2'
+    version: '0.1.5'
   };
 })();
