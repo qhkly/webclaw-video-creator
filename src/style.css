@@ -406,6 +406,7 @@ label {
   flex: 0 0 232px;
   flex-direction: column;
   width: 232px;
+  min-width: 0;
   padding: 16px 14px;
   border-right: 1px solid var(--border);
   background: var(--surface);
@@ -505,11 +506,15 @@ label {
 
 .rail-foot {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 12px;
   margin-top: auto;
 }
 
 .rail-card {
+  min-width: 0;
+  max-width: 100%;
   padding: 12px;
   border: 1px solid var(--border);
   border-radius: var(--r-md);
@@ -553,12 +558,17 @@ label {
 }
 
 .locale-switcher {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-width: 0;
+  width: 100%;
   gap: 6px;
 }
 
 .locale-btn {
-  flex: 1;
+  min-width: 0;
+  width: 100%;
+  padding: 0 4px;
   height: 30px;
   border: 1px solid var(--border);
   border-radius: var(--r-sm);
@@ -2353,6 +2363,8 @@ input[type="range"] {
 }
 
 .account-name {
+  min-width: 0;
+  flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2366,8 +2378,39 @@ input[type="range"] {
 }
 
 .account-rail-foot {
+  flex-wrap: wrap;
   justify-content: space-between;
+  gap: 6px;
   margin-top: 8px;
+}
+
+.account-rail .t > svg,
+.account-rail .btn > svg {
+  flex-shrink: 0;
+}
+
+.account-rail .account-badge {
+  max-width: 100%;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.account-rail .btn {
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  min-height: 30px;
+  padding: 4px 8px;
+  gap: 5px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.account-rail .account-pending {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
 }
 
 .account-rail > .btn-block,
