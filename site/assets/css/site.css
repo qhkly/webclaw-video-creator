@@ -400,3 +400,6 @@ section { padding: 104px 0; border-top: 1px solid var(--line); }
 @media (max-width: 1180px) { .nav-in { gap: 14px; } .nav-links { gap: 14px; } }
 @media (max-width: 1050px) { .nav-links { display: none; } .nav-tools { margin-left: auto; } }
 @media (max-width: 520px) { .nav-in { height: auto; min-height: 66px; padding-block: 10px; flex-wrap: wrap; gap: 8px; } .nav-tools { margin-left: 0; flex-wrap: wrap; } .brand .brand-name { white-space: normal; } }
+
+/* Keep unverified gallery items hidden until real captures are ready. */
+.shot[hidden], section[hidden] { display: none !important; }
