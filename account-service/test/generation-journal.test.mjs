@@ -10,11 +10,24 @@ const prompt = 'A geometric blue illustration';
 const setup = (overrides = {}) => {
   const records = new Map();
   const calls = [];
+  const alarms = [];
+  let failSettlement = false;
   const storage = {
     get: async k => records.get(k),
     put: async (k, v) => records.set(k, structuredClone(v)),
     delete: async k => records.delete(k),
-    setAlarm: async () => {},
+    setAlarm: async when => { alarms.push(when); },
+    transaction: async fn => {
+      const staged = new Map(records);
+      const tx = {
+        put: async (k, v) => staged.set(k, structuredClone(v)),
+        delete: async k => staged.delete(k),
+      };
+      await fn(tx);
+      if (failSettlement) { failSettlement = false; throw new Error('transaction aborted'); }
+      records.clear();
+      for (const [k, v] of staged) records.set(k, v);
+    },
     list: async ({ prefix }) => new Map([...records].filter(([k]) => k.startsWith(prefix))),
   };
   const journal = new GenerationJournal({ storage }, { CREEM_IMAGE_CREDIT_COST: '1', CREEM_GENERATION_HOURLY_LIMIT: '10' });
@@ -33,7 +46,7 @@ const setup = (overrides = {}) => {
     const result = await journal.fetch(new Request('https://internal/generation', { method: 'POST', body: JSON.stringify({ action, identity, body }) }));
     return { status: result.status, body: await result.json() };
   };
-  return { journal, request, calls, records };
+  return { journal, request, calls, records, alarms, failNextSettlement: () => { failSettlement = true; } };
 };
 
 test('one permit per generation, success does not refund, and replay is rejected', async () => {
@@ -100,4 +113,36 @@ test('an abandoned authorized request is not automatically refunded', async () =
   await journal.alarm();
   assert.equal((await request('finish', { requestId, outcome: 'failed' })).body.state, 'completion_unconfirmed');
   assert.ok(!calls.some(c => c[0] === 'reverse'));
+});
+
+
+test('failed atomic settlement leaves no contradictory result or audit and can be retried', async () => {
+  const { request, records, calls, failNextSettlement } = setup();
+  await request('begin', { requestId, prompt });
+  failNextSettlement();
+  assert.equal((await request('finish', { requestId, outcome: 'success' })).status, 503);
+  assert.equal(records.get('active-generation').state, 'authorized');
+  assert.equal(records.has('result:' + requestId), false);
+  assert.equal([...records.keys()].some(key => key.startsWith('audit:')), false);
+  assert.equal((await request('finish', { requestId, outcome: 'success' })).body.state, 'completed');
+  assert.equal((await request('finish', { requestId, outcome: 'failed' })).body.state, 'completed');
+  assert.equal(calls.filter(call => call[0] === 'reverse').length, 0);
+  assert.equal(records.has('active-generation'), false);
+});
+
+test('failed reversal schedules near-term recovery instead of waiting for the initial expiry', async () => {
+  let unavailable = true;
+  const { request, journal, records, alarms } = setup({ reverse: async () => {
+    if (unavailable) throw new CreditError('credits_unavailable');
+    return 'cct_reverse';
+  } });
+  await request('begin', { requestId, prompt });
+  const originalAlarm = alarms.at(-1);
+  assert.equal((await request('finish', { requestId, outcome: 'failed' })).status, 503);
+  assert.equal(records.get('active-generation').state, 'reversal_pending');
+  assert.ok(alarms.at(-1) < originalAlarm);
+  assert.ok(alarms.at(-1) <= Date.now() + 60_000);
+  unavailable = false;
+  await journal.alarm();
+  assert.equal((await request('finish', { requestId, outcome: 'failed' })).body.state, 'refunded');
 });

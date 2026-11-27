@@ -110,13 +110,21 @@ export class GenerationJournal {
 
   settle = async (operation, state) => {
     const result = { state };
-    await this.storage.put('result:' + operation.requestId, result);
-    await this.storage.put('audit:' + operation.generationId, { ...operation, state, settledAt: Date.now() });
-    await this.storage.delete(KEY);
+    // Publish the terminal result and its audit record, and release the
+    // active slot in one durable transaction. A crash must not leave a
+    // completed operation eligible for a later contradictory reversal.
+    await this.storage.transaction(async tx => {
+      await tx.put('result:' + operation.requestId, result);
+      await tx.put('audit:' + operation.generationId, { ...operation, state, settledAt: Date.now() });
+      await tx.delete(KEY);
+    });
     return reply(result);
   };
 
   reconcile = async (client, operation) => {
+    // Schedule recovery before calling Creem, including when a timeout or
+    // storage failure interrupts the reconciliation below.
+    await this.storage.setAlarm(Date.now() + 60_000);
     // If a debit request timed out, a negative lookup immediately afterwards
     // is not proof it never happened. Keep it pending for a later reconciliation.
     const transactionId = operation.transactionId || await client.lookupDebit(operation);
