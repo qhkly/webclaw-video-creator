@@ -88,7 +88,7 @@ fn store_origin() -> String {
     debug_override("VIDEO_CREATOR_STORE_ORIGIN").unwrap_or_else(|| STORE_ORIGIN.to_string())
 }
 
-fn account_api_url() -> Option<String> {
+pub(crate) fn account_api_url() -> Option<String> {
     if let Some(url) = debug_override("VIDEO_CREATOR_ACCOUNT_API_URL") {
         return Some(url);
     }
@@ -206,6 +206,7 @@ struct AppSession {
 pub(crate) struct StoredAccount {
     pub(crate) user: Option<AccountUser>,
     session: Option<AppSession>,
+    generation_consent_user: Option<String>,
     membership: Option<Membership>,
     membership_checked_at: Option<u64>,
     signed_in_at: u64,
@@ -438,7 +439,7 @@ fn build_view(stored: &StoredAccount, rt: &Runtime, configured: bool, now: u64) 
 
 // ---- Storage ----
 
-fn account_path<R: TauriRuntime>(app: &AppHandle<R>) -> Result<PathBuf, String> {
+pub(crate) fn account_path<R: TauriRuntime>(app: &AppHandle<R>) -> Result<PathBuf, String> {
     app.path()
         .app_data_dir()
         .map(|dir| dir.join("account.json"))
@@ -875,6 +876,49 @@ pub async fn account_logout(app: AppHandle) -> Result<AccountView, String> {
     Ok(emit_changed(&app).await)
 }
 
+/// Consent is scoped to the signed-in identity; merchant keys remain server-side.
+#[tauri::command]
+pub async fn account_generation_status(app: AppHandle, accept: Option<bool>, refresh: bool) -> Result<Value, String> {
+    let (consented, session) = {
+        let _guard = io_lock().lock().await;
+        let mut account = load(&app).await;
+        let user_id = account.user.as_ref().map(|user| user.auth_user_id.clone());
+        if let Some(accept) = accept {
+            if user_id.is_none() {
+                return Ok(json!({ "consented": false, "unavailable": true }));
+            }
+            account.generation_consent_user = if accept { user_id.clone() } else { None };
+            save(&app, &account).await?;
+        }
+        (user_id.is_some() && user_id == account.generation_consent_user, account.session)
+    };
+    let mut result = json!({ "consented": consented });
+    if !consented || !refresh { return Ok(result); }
+    let (Some(api), Some(session)) = (account_api_url(), session) else {
+        return Ok(json!({ "consented": true, "unavailable": true }));
+    };
+    if !matches!(api.as_str(), "https://video-api.qhkly.com" | "https://video-api-test.qhkly.com") || session.expires_at <= now_secs() {
+        return Ok(json!({ "consented": true, "unavailable": true }));
+    }
+    let client = reqwest::Client::builder().timeout(Duration::from_secs(35))
+        .redirect(reqwest::redirect::Policy::none()).build().map_err(|_| "generation service unavailable".to_string())?;
+    if let Ok(response) = client.get(format!("{api}/v1/generation/wallet")).bearer_auth(&session.token).send().await {
+        if response.status().is_success() {
+            if let Ok(wallet) = response.json::<Value>().await {
+                if let (Some(balance), Some(cost)) = (wallet["balance"].as_str(), wallet["imageCost"].as_u64()) {
+                    if !balance.is_empty() && balance.bytes().all(|byte| byte.is_ascii_digit()) && cost > 0 {
+                        result["balance"] = json!(balance);
+                        result["imageCost"] = json!(cost);
+                        return Ok(result);
+                    }
+                }
+            }
+        }
+    }
+    result["unavailable"] = json!(true);
+    Ok(result)
+}
+
 /// Re-check membership. `force` skips the 60 s throttle (manual refresh, after checkout).
 #[tauri::command]
 pub async fn account_refresh(app: AppHandle, force: bool) -> Result<AccountView, String> {
@@ -1077,6 +1121,7 @@ mod tests {
             membership_checked_at: Some(100),
             signed_in_at: 1,
             support_grant: Some("sg1_secret-support-grant".into()),
+            generation_consent_user: None,
         };
         let rt = Runtime {
             login_status: "idle",

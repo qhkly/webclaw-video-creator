@@ -205,6 +205,15 @@ const enUS: typeof zhCN = {
     },
   },
   account: {
+    generationTitle: "AI image generation credits",
+    generationNotice: "Your image prompt and an account-linked generation ID are sent to Creem for content screening before the model runs. Generation spends credits; failed generation debits are reconciled. Your media files and model credentials stay local.",
+    generationBalance: "Available credits",
+    generationCost: "Credits per image",
+    generationUnavailable: "AI generation service is unavailable. No generation will be started.",
+    generationRefresh: "Refresh credits",
+    generationAccept: "Enable AI generation and check credits",
+    generationDisable: "Disable AI generation",
+
     title: 'Account & membership',
     desc: 'Sign in with your WebClaw account; purchases and payment happen in the WebClaw Store.',
     signIn: 'Sign in / Sign up',

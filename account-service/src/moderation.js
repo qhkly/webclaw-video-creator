@@ -9,7 +9,7 @@ export const screenGeneration = async ({ apiKey, prompt, externalId, fetchImpl =
   try {
     const response = await fetchImpl(`${origin}/v1/moderation/prompt`, {
       method: 'POST', headers: { 'x-api-key': apiKey, 'content-type': 'application/json' },
-      body: JSON.stringify({ prompt, external_id: externalId }), signal: AbortSignal.timeout(5000),
+      body: JSON.stringify({ prompt, external_id: externalId }), signal: AbortSignal.timeout(5000), redirect: 'error',
     });
     if (!response.ok) return unavailable;
     const result = await response.json();

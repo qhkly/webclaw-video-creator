@@ -1,7 +1,7 @@
 mod commands;
 
 use commands::account_commands::{
-    account_cancel_login, account_get, account_logout, account_open_checkout, account_open_store_account, account_refresh,
+    account_cancel_login, account_generation_status, account_get, account_logout, account_open_checkout, account_open_store_account, account_refresh,
     account_start_login,
 };
 use commands::agent_commands::{
@@ -62,6 +62,7 @@ pub fn run() {
             account_get,
             account_start_login,
             account_cancel_login,
+            account_generation_status,
             account_logout,
             account_refresh,
             account_open_checkout,

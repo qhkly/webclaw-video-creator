@@ -17,6 +17,10 @@
   // and paste the id here (deploy fails until then, on purpose).
   "kv_namespaces": [{ "binding": "SESSIONS", "id": "72ebf778533b4fab9500cf04ab82a0e8" }],
 
+  // Generation transaction journal (Creem owns the wallet balances).
+  "durable_objects": { "bindings": [{ "name": "GENERATION_JOURNAL", "class_name": "GenerationJournal" }] },
+  "migrations": [{ "tag": "v1-generation-journal", "new_sqlite_classes": ["GenerationJournal"] }],
+
   // Non-secret settings. The store credential is a secret:
   //   npx wrangler secret put STORE_CLIENT_SECRET
   "vars": {

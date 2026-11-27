@@ -2571,3 +2571,6 @@ input[type="range"] {
 .feature-gate span {
   flex: 1;
 }
+
+.generation-credits { margin: 12px 0; padding: 12px; border: 1px solid var(--border); border-radius: var(--r-md); }
+.generation-credits .btn { white-space: normal; height: auto; min-height: 32px; text-align: center; }

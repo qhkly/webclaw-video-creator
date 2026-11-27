@@ -35,3 +35,7 @@ export function openStoreAccount() {
 export function onAccountChanged(callback: (account: AccountView) => void) {
   return listen<AccountView>('account_changed', (event) => callback(event.payload));
 }
+
+export type GenerationStatus = { consented: boolean; balance?: string; imageCost?: number; unavailable?: boolean };
+export const getGenerationStatus = (accept: boolean | null = null, refresh = false) =>
+  invoke<GenerationStatus>('account_generation_status', { accept, refresh });

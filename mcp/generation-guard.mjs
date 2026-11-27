@@ -1,0 +1,80 @@
+// Desktop generation guard. Only a per-user app session is used here;
+// the Creem merchant key stays in the Worker.
+import { readFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+
+const allowedOrigins = new Set(['https://video-api.qhkly.com', 'https://video-api-test.qhkly.com']);
+const knownErrors = new Set(['invalid_session', 'insufficient_balance', 'prompt_rejected', 'moderation_unavailable', 'generation_pending', 'generation_rate_limited', 'generation_not_configured', 'customer_link_required', 'generation_unavailable', 'credits_unavailable']);
+
+export const loadGenerationSession = async () => {
+  const origin = String(process.env.VIDEO_CREATOR_GENERATION_API_URL ?? '').replace(/\/$/, '');
+  const path = process.env.VIDEO_CREATOR_ACCOUNT_FILE;
+  if (!allowedOrigins.has(origin) || !path) throw new Error('AI generation compliance service is not configured.');
+  let session, user, generationConsentUser;
+  try { ({ session, user, generationConsentUser } = JSON.parse(await readFile(path, 'utf8'))); } catch {}
+  if (typeof session?.token !== 'string' || !session.token.startsWith('vcs_') || !(session.expiresAt > Date.now() / 1000)) {
+    throw new Error('Sign in to WebClaw before generating AI images.');
+  }
+  if (!user?.authUserId || generationConsentUser !== user.authUserId) throw new Error('Enable AI image generation in Settings after reading the content screening notice.');
+  return { origin, token: session.token };
+};
+
+const call = async ({ origin, token }, route, body, fetchImpl) => {
+  const response = await fetchImpl(origin + '/v1/generation/' + route, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    signal: AbortSignal.timeout(35_000),
+    redirect: 'error',
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    const code = knownErrors.has(data?.error) ? data.error : 'generation_unavailable';
+    const error = new Error('AI generation blocked: ' + code);
+    error.status = response.status;
+    throw error;
+  }
+  return data;
+};
+
+export const withModeratedGeneration = async ({ prompt, generate, loadSession = loadGenerationSession, fetchImpl = fetch, report = () => {} }) => {
+  const credentials = await loadSession();
+  const requestId = randomUUID();
+  const finish = async outcome => {
+    let error;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        return await call(credentials, 'finish', { requestId, outcome }, fetchImpl);
+      } catch (e) { error = e; }
+    }
+    throw error;
+  };
+  try {
+    const permit = await call(credentials, 'begin', { requestId, prompt }, fetchImpl);
+    if (typeof permit.generationId !== 'string' || !Number.isSafeInteger(permit.cost) || permit.cost < 1) {
+      throw new Error('Invalid AI generation authorization.');
+    }
+  } catch (error) {
+    // A timeout can hide a committed debit. Do not call the model; ask the
+    // server to reconcile this exact request, rather than trying another debit.
+    if (!error.status || error.status >= 500) {
+      try { await finish('failed'); } catch { report('Generation authorization reconciliation pending.'); }
+    }
+    throw error;
+  }
+  let image;
+  try {
+    image = await generate();
+    if (!(image?.bytes instanceof Uint8Array) || !image.bytes.length) throw new Error('Image provider returned no image.');
+  } catch (error) {
+    try {
+      const result = await finish('failed');
+      if (result.state !== 'refunded') report('Generation failed; credit reconciliation requires review.');
+    } catch { report('Generation failed; credit reconciliation pending.'); }
+    throw error;
+  }
+  // A successful model result must not be refunded just because recording
+  // completion failed. Keep the generated image and the original debit.
+  try { await finish('success'); } catch { report('Generation completed; completion record pending.'); }
+  return image;
+};

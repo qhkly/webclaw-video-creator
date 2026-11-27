@@ -203,6 +203,15 @@ const zhCN = {
     },
   },
   account: {
+    generationTitle: "AI 图片生成积分",
+    generationNotice: "模型运行前，图片提示词和关联账号的生成编号会发送至 Creem 进行内容审核。生成消耗积分，生成失败将进行积分冲正。素材文件和模型凭据仍保存在本机。",
+    generationBalance: "可用积分",
+    generationCost: "每张图片消耗积分",
+    generationUnavailable: "AI 生成服务暂不可用，不会启动生成。",
+    generationRefresh: "刷新积分",
+    generationAccept: "启用 AI 生成并查询积分",
+    generationDisable: "停用 AI 生成",
+
     title: '账户与会员',
     desc: '使用 WebClaw 统一账号登录；购买与支付在 WebClaw Store 完成。',
     signIn: '登录 / 注册',

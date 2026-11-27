@@ -12,6 +12,7 @@
 import { authConfigured, splitList, verifyIdToken } from './jwt.js';
 import { checkMembership, productSlug, storeConfigured } from './membership.js';
 import { bearer, createSession, deleteSession, readSession, sessionsConfigured } from './sessions.js';
+export { GenerationJournal } from './generation-journal.js';
 
 const MAX_BODY_BYTES = 16 * 1024;
 
@@ -68,7 +69,29 @@ const misconfigured = (env) => {
 
 const wrongProduct = (env, value) => value !== undefined && value !== null && value !== productSlug(env);
 
+// The journal receives identity exclusively from the authenticated app session.
+// Public request bodies never choose a customer, wallet, cost or merchant key.
+const generationRoute = (action) => async (request, env) => {
+  const identity = await readSession(env, bearer(request));
+  if (!identity) return fail(401, 'invalid_session');
+  if (!env.GENERATION_JOURNAL) return fail(503, 'generation_not_configured');
+  let body;
+  if (action !== 'wallet') {
+    const parsed = await readJson(request);
+    if (parsed.error) return fail(400, parsed.error);
+    body = parsed.value;
+  }
+  const stub = env.GENERATION_JOURNAL.get(env.GENERATION_JOURNAL.idFromName(identity.sub));
+  return stub.fetch('https://journal.internal/generation', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ action, identity: { sub: identity.sub, email: identity.email }, body }),
+  });
+};
+
 const routes = {
+  'GET /v1/generation/wallet': generationRoute('wallet'),
+  'POST /v1/generation/begin': generationRoute('begin'),
+  'POST /v1/generation/finish': generationRoute('finish'),
   'GET /healthz': async (_request, env) => {
     const missing = misconfigured(env);
     // Names of missing settings only; never values.

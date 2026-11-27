@@ -14,3 +14,23 @@ Official references:
 3. Screen each real prompt before generation. Fail closed on deny, flag, missing IDs, invalid responses, network errors and timeouts. Confirm no alternate generation path bypasses the gate.
 4. Ask Creem to confirm treatment of the current BYOK model: free AI generation is the same for Free and Pro; Pro sells resolution, watermark removal and commercial-use rights, not bundled model generation. The published requirements still mandate credits for Gen AI products. Do not assume exemption or change paid entitlements/limits without a reviewed design. If credits are required, link Creem customer IDs to Auth user IDs, use the generation wallet, attach moderation IDs to idempotent debits and reverse failed generations. Purchased grants must not be duplicated by our webhooks. Verify refund and cancellation semantics.
 5. Verify in sandbox and production (store-specific credentials), run end-to-end allow/block/outage/retry/refund tests, capture genuine screenshots from clean sample projects, and deploy a new signed release. Do not request review until live proof exists. Personal identity verification and required merchant attestations remain separate from engineering completion.
+
+## 2026-11-27 implementation checkpoint — NOT approved for review / live sales
+
+Implemented in local worktree:
+- Creem customer linkage using verified Auth subject and email; generation wallet, balance, moderation, debit, and reversal API adapter.
+- Authenticated account-service routes and a per-user Durable Object journal: one active operation, server-selected cost and generation ID, replay prevention, rate limiting, pending debit/reversal reconciliation.
+- OAuth image provider calls through the new local generation guard; failure closes the path before any model request. The app has a bilingual opt-in notice and wallet status.
+- Store companion worktree binds Video Creator checkout to the same customer ID, disallows default-store credential fallback, and disables live Creem checkout unless VIDEO_CREATOR_CREEM_LIVE_READY=1.
+- Updated bilingual terms and privacy disclosures (not deployed).
+
+Official source of truth: https://docs.creem.io/merchant-of-record/account-reviews/gen-ai-requirements and https://docs.creem.io/merchant-of-record/account-reviews/gen-ai-technical-integration-guide.
+
+Release gates still OPEN:
+1. Obtain dedicated sandbox and production credentials via the user's approved secure setup, never chat or source. A compliance agreement dialog currently blocks access to sandbox configuration. Do not bypass or attest before actual compliance.
+2. Set approved per-image cost, signup grant, and monthly/yearly generation credit amounts, with clear plan descriptions. Configure the AI generation credits product delivery on both environments; Creem grants purchases automatically. No manual duplicate grants. Test grant/renewal/refund/cancel with matching Auth identity. Decide CNY checkout treatment separately.
+3. Deploy isolated sandbox account-service config with CREEM_GENERATION_MODE=test, CREEM_GENERATION_API_KEY (secret), CREEM_IMAGE_CREDIT_COST, and explicit rate/cost limits; prove real sandbox API response formats and wallet linkage. Current production service must stay unchanged until this passes. Configure live secrets and mode only after real end-to-end tests. Test approved/denied/flagged/outage/insufficient balance/concurrent/reversal/reconciliation paths. Mock tests are not sandbox proof.
+4. Audit deterministic template generation, local editing, preview/export/upscaling, and external CLI generation routes under the full Creem scope. Only the built-in OAuth image generation call is wired today. Prevent agent bypass within the product; ask Creem to confirm scope for purely deterministic local editing if needed.
+5. Local desktop failure reports are not independent proof of provider failure. Harden abuse limits and reconciliation before enabling live credits; audit crash/timeout edge cases and define retention/cleanup and operator reconciliation. Do not expose generic refund endpoints.
+6. Confirm whether the registered video.qhkly.com storefront may use store.qhkly.com checkout; if not, provide actual registered-domain checkout backed by the shared Store. Never rely on a referral header or misleading redirect to claim compliance.
+7. Publish signed app and truthful bilingual website, verify checkout and customer-visible credit amounts. Only enable live sale after all checks, and request review/re-review only when requirements are actually met. Creem merchant attestation stays with the user.

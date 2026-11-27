@@ -1,5 +1,6 @@
 import { Crown, ExternalLink, Loader2, LogIn, LogOut, RefreshCw, UserRound } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { getGenerationStatus, type GenerationStatus } from '../lib/account-bridge';
 import { useI18n } from '../i18n';
 import { accountLabel, canPurchase, formatDate, membershipBadge, type CheckoutPlan, type Feature, type FeatureAccess } from '../lib/membership';
 import { useAccountStore, useFeatureAccess, usePlanLimits } from '../store/useAccountStore';
@@ -163,6 +164,8 @@ export function AccountSection() {
           <p className="account-desc">{t.account.priceNote}</p>
         </div>
       )}
+      {user && <GenerationCredits key={user.authUserId} />}
+
       {watching && !account?.entitled && <p className="account-note">{t.account.awaitingPurchase}</p>}
 
       {user && (
@@ -181,6 +184,42 @@ export function AccountSection() {
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+/** AI image credits are owned by Creem, not the local membership cache. */
+function GenerationCredits() {
+  const { t } = useI18n();
+  const [status, setStatus] = useState<GenerationStatus>({ consented: false });
+  const [busy, setBusy] = useState(true);
+  useEffect(() => {
+    let active = true;
+    void getGenerationStatus().then(result => {
+      if (active) setStatus(result);
+    }).catch(() => {
+      if (active) setStatus({ consented: false, unavailable: true });
+    }).finally(() => { if (active) setBusy(false); });
+    return () => { active = false; };
+  }, []);
+  const change = async (accept: boolean | null, refresh: boolean) => {
+    setBusy(true);
+    try { setStatus(await getGenerationStatus(accept, refresh)); }
+    catch { setStatus(previous => ({ ...previous, unavailable: true })); }
+    finally { setBusy(false); }
+  };
+  return (
+    <div className="generation-credits">
+      <strong>{t.account.generationTitle}</strong>
+      <p className="account-desc">{t.account.generationNotice}</p>
+      {status.balance !== undefined && <p className="account-note">{t.account.generationBalance}: {status.balance} · {t.account.generationCost}: {status.imageCost}</p>}
+      {status.unavailable && <p className="account-note">{t.account.generationUnavailable}</p>}
+      <div className="account-actions">
+        <button type="button" disabled={busy} className="btn btn-ghost btn-sm" onClick={() => void change(status.consented ? null : true, true)}>
+          {status.consented ? t.account.generationRefresh : t.account.generationAccept}
+        </button>
+        {status.consented && <button type="button" disabled={busy} className="btn btn-ghost btn-sm" onClick={() => void change(false, false)}>{t.account.generationDisable}</button>}
+      </div>
     </div>
   );
 }

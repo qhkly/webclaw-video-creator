@@ -1,0 +1,103 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { GenerationJournal } from '../src/generation-journal.js';
+import { CreditError } from '../src/creem-credits.js';
+
+const identity = { sub: 'auth-user', email: 'example@example.com' };
+const requestId = '11111111-1111-4111-8111-111111111111';
+const requestId2 = '22222222-2222-4222-8222-222222222222';
+const prompt = 'A geometric blue illustration';
+const setup = (overrides = {}) => {
+  const records = new Map();
+  const calls = [];
+  const storage = {
+    get: async k => records.get(k),
+    put: async (k, v) => records.set(k, structuredClone(v)),
+    delete: async k => records.delete(k),
+    setAlarm: async () => {},
+    list: async ({ prefix }) => new Map([...records].filter(([k]) => k.startsWith(prefix))),
+  };
+  const journal = new GenerationJournal({ storage }, { CREEM_IMAGE_CREDIT_COST: '1', CREEM_GENERATION_HOURLY_LIMIT: '10' });
+  const client = {
+    customer: async i => { assert.equal(i.sub, identity.sub); return 'cust_one'; },
+    wallet: async id => { assert.equal(id, 'cust_one'); return 'cca_one'; },
+    balance: async () => 20n,
+    screen: async args => { calls.push(['screen', args]); return 'mod_one'; },
+    debit: async args => { calls.push(['debit', args]); return 'cct_one'; },
+    lookupDebit: async args => { calls.push(['lookup', args]); return 'cct_one'; },
+    reverse: async args => { calls.push(['reverse', args]); return 'cct_reverse'; },
+    ...overrides,
+  };
+  journal.client = () => client;
+  const request = async (action, body) => {
+    const result = await journal.fetch(new Request('https://internal/generation', { method: 'POST', body: JSON.stringify({ action, identity, body }) }));
+    return { status: result.status, body: await result.json() };
+  };
+  return { journal, request, calls, records };
+};
+
+test('one permit per generation, success does not refund, and replay is rejected', async () => {
+  const { request, calls, records } = setup();
+  const first = await request('begin', { requestId, prompt, cost: 999, accountId: 'cca_foreign' });
+  assert.equal(first.status, 200);
+  assert.equal(first.body.cost, 1);
+  assert.equal(calls[1][1].accountId, 'cca_one');
+  assert.equal(calls[1][1].moderationId, 'mod_one');
+  assert.equal((await request('begin', { requestId, prompt })).status, 409);
+  assert.equal((await request('finish', { requestId, outcome: 'success' })).body.state, 'completed');
+  assert.equal((await request('finish', { requestId, outcome: 'failed' })).body.state, 'completed');
+  assert.equal((await request('begin', { requestId, prompt })).status, 409);
+  assert.deepEqual(calls.map(c => c[0]), ['screen', 'debit']);
+  assert.ok(!JSON.stringify([...records]).includes(prompt));
+});
+
+test('concurrent requests yield one authorization only', async () => {
+  const { request, calls } = setup();
+  const results = await Promise.all([request('begin', { requestId, prompt }), request('begin', { requestId: requestId2, prompt })]);
+  assert.deepEqual(results.map(r => r.status), [200, 409]);
+  assert.equal(calls.filter(c => c[0] === 'debit').length, 1);
+});
+
+test('deny blocks debit; a failed generation reverses only its exact debit', async () => {
+  const deny = setup({ screen: async () => { throw new CreditError('prompt_rejected', 422); } });
+  assert.equal((await deny.request('begin', { requestId, prompt })).status, 422);
+  assert.ok(!deny.calls.some(c => c[0] === 'debit'));
+  const { request, calls } = setup();
+  await request('begin', { requestId, prompt });
+  assert.equal((await request('finish', { requestId: requestId2, outcome: 'failed', transactionId: 'cct_foreign' })).status, 404);
+  assert.equal((await request('finish', { requestId, outcome: 'failed', transactionId: 'cct_foreign' })).body.state, 'refunded');
+  assert.deepEqual(calls.at(-1), ['reverse', { accountId: 'cca_one', transactionId: 'cct_one' }]);
+  await request('finish', { requestId, outcome: 'failed' });
+  assert.equal(calls.filter(c => c[0] === 'reverse').length, 1);
+});
+
+test('ambiguous debit is not permitted and is reconciled by reference', async () => {
+  const { request, calls } = setup({ debit: async () => { throw new CreditError('credits_unavailable'); } });
+  assert.equal((await request('begin', { requestId, prompt })).status, 503);
+  assert.equal((await request('begin', { requestId: requestId2, prompt })).status, 409);
+  const result = await request('finish', { requestId, outcome: 'failed' });
+  assert.equal(result.body.state, 'refunded');
+  assert.deepEqual(calls.map(c => c[0]), ['screen', 'lookup', 'reverse']);
+});
+
+test('failed reversal stays pending instead of claiming refund', async () => {
+  let failReverse = true;
+  const { request, journal, records } = setup({ reverse: async () => {
+    if (failReverse) throw new CreditError('credits_unavailable');
+    return 'cct_reverse';
+  } });
+  await request('begin', { requestId, prompt });
+  assert.equal((await request('finish', { requestId, outcome: 'failed' })).status, 503);
+  assert.equal(records.get('active-generation').state, 'reversal_pending');
+  failReverse = false;
+  await journal.alarm();
+  assert.equal((await request('finish', { requestId, outcome: 'failed' })).body.state, 'refunded');
+});
+
+test('an abandoned authorized request is not automatically refunded', async () => {
+  const { request, journal, calls } = setup();
+  await request('begin', { requestId, prompt });
+  await journal.alarm();
+  assert.equal((await request('finish', { requestId, outcome: 'failed' })).body.state, 'completion_unconfirmed');
+  assert.ok(!calls.some(c => c[0] === 'reverse'));
+});

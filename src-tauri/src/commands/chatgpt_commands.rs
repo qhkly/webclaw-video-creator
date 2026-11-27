@@ -214,6 +214,8 @@ async fn start_bridge(app: &AppHandle) -> Result<(), String> {
         .arg("--parent-stdin")
         // Tool calls are gated per call against the plan the app keeps current there.
         .env("VIDEO_CREATOR_ENTITLEMENT_FILE", super::account_commands::entitlement_file_path(app)?)
+        .env("VIDEO_CREATOR_ACCOUNT_FILE", super::account_commands::account_path(app)?)
+        .env("VIDEO_CREATOR_GENERATION_API_URL", super::account_commands::account_api_url().unwrap_or_default())
         .env_remove("TAURI_CONFIG")
         .stdin(Stdio::piped())
         .stdout(Stdio::null())

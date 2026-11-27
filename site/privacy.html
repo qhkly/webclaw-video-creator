@@ -39,7 +39,7 @@
     <p class="meta">WebClaw Video Creator · last updated 2026-10-06</p>
 
     <h2>Short version</h2>
-    <p>Your video projects, media, and rendered files stay on your computer. AI features send only the content you explicitly approve, directly to your own provider accounts. This website is static and contains no analytics or tracking scripts. Purchases happen in the WebClaw Store, which has its own privacy policy.</p>
+    <p>Your video projects, media, and rendered files stay on your computer. AI features send approved content to the providers you connect. If you enable AI image generation, your prompt and a pseudonymous generation identifier are also sent to our account service and Creem for content screening and credit accounting. This website is static and contains no analytics or tracking scripts. Purchases happen in the WebClaw Store, which has its own privacy policy.</p>
 
     <h2>The website</h2>
     <p>This site is a set of static pages. It loads no analytics, no advertising, and no third-party trackers. Your language and theme preferences are stored in your browser's local storage and never leave your device.</p>
@@ -48,6 +48,7 @@
     <ul>
       <li><b>Local data.</b> Projects, imported footage, generated assets, and exported videos are files on your disk. The app does not upload them anywhere on its own.</li>
       <li><b>AI features.</b> Script drafting, image generation, and related features run through AI accounts you connect yourself — a local Claude Code or Codex install, or your ChatGPT login via OpenAI's MCP tunnel. When you approve an action, its content (for example a prompt or a script section) is sent to that provider under your account and their privacy policy applies. The app itself does not include a telemetry SDK.</li>
+      <li><b>AI image moderation and credits.</b> When you enable image generation, each prompt and an account-linked generation ID are sent to our account service and Creem before the model runs. Creem records content-screening decisions and generation credit transactions. The service journal stores transaction and request identifiers, not the prompt; see <a href="https://www.creem.io/privacy">Creem privacy policy</a> for its processing. You can disable AI image generation in Settings. Avoid entering confidential or personal information in prompts.</li>
       <li><b>Credentials.</b> Login credentials for connected accounts are stored locally on your machine with restricted file permissions. They are used to authenticate your own requests and are not shared with us.</li>
       <li><b>Speech recognition.</b> Transcription in the text-based cutter uses the provider you configure (an OpenAI-compatible endpoint, or a local whisper.cpp model). If you configure none, a local silence-detection fallback is used and no audio leaves your machine.</li>
     </ul>

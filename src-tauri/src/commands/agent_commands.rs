@@ -157,6 +157,8 @@ pub async fn agent_start(app: AppHandle, params: AgentStartParams) -> Result<Age
         "VIDEO_CREATOR_APPROVAL_DIR": approval_dir.to_string_lossy(),
         "VIDEO_CREATOR_APPROVAL": approval,
         "VIDEO_CREATOR_ENTITLEMENT_FILE": entitlement_file.to_string_lossy(),
+        "VIDEO_CREATOR_ACCOUNT_FILE": super::account_commands::account_path(&app)?.to_string_lossy(),
+        "VIDEO_CREATOR_GENERATION_API_URL": super::account_commands::account_api_url().unwrap_or_default(),
         "PATH": effective_path(),
     });
     let instructions = format!("{DIRECTOR_PROMPT} Project id: \"{project}\".");
