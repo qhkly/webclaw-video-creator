@@ -34,7 +34,8 @@ export class GenerationJournal {
     // Explicit environment separation. Do not accidentally charge production
     // through a test service, or report sandbox credits as real.
     const mode = this.env.CREEM_GENERATION_MODE;
-    if (!['test', 'live'].includes(mode) || typeof key !== 'string' ||
+    if ((this.env.CREEM_GENERATION_SANDBOX_ONLY === '1' && mode !== 'test') ||
+        !['test', 'live'].includes(mode) || typeof key !== 'string' ||
         key.startsWith('creem_test_') !== (mode === 'test')) throw new CreditError('generation_not_configured');
     return createCreditsClient({ apiKey: key });
   };

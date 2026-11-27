@@ -37,3 +37,16 @@ Release gates still OPEN:
 
 ### Sandbox smoke (operator only)
 Use a dedicated, already-funded test customer (fund through test checkout), no concurrent wallet activity, and inject the test key securely into the process environment. Set `CREEM_GENERATION_MODE=test`, `CREEM_GENERATION_API_KEY` (a `creem_test_` secret), `CREEM_SMOKE_USER_ID` (the Auth subject) and `CREEM_SMOKE_USER_EMAIL` (dedicated test address), then run `node scripts/creem-sandbox-smoke.mjs --execute`. It screens a harmless prompt, debits exactly one test credit, checks the original transaction, reverses it and checks the restored balance. A timeout is not a pass; the operator must reconcile the reported generation ID before retrying. Live keys and missing explicit execution are rejected before API access. This checks real Creem API compatibility, not desktop generation or payment/renewal itself; those remain separate release gates.
+
+### Isolated sandbox Worker deployment
+The sandbox config generator (`account-service/sandbox-config.mjs`) writes a distinct Worker, Durable Object namespace (owned by that Worker), KV binding and test hostname. It refuses the production KV ID, requires explicit test cost/rate settings, and sets a sandbox-only guard that rejects live Creem mode. The generated file contains no merchant or Store credentials and is ignored by Git. Run from `account-service/` after provisioning an independent KV namespace and approving the test cost and rate:
+
+```sh
+node sandbox-config.mjs > wrangler.sandbox.generated.json
+npx wrangler deploy --dry-run --config wrangler.sandbox.generated.json
+```
+
+Set `VIDEO_CREATOR_SANDBOX_KV_ID`, `CREEM_IMAGE_CREDIT_COST`, and `CREEM_GENERATION_HOURLY_LIMIT` in the operator environment first. Use only a dedicated test merchant key and test identities, and configure secrets securely for the sandbox Worker, not the production Worker. The sandbox still reads Auth and Store membership using the existing read-only account-service contract; do not use real customers for test activity. After dry-run and secret/config review, an authorized operator may deploy with that explicit sandbox config. The test hostname is already allowed by the desktop generation guard. No production deployment or payment enablement is implied.
+
+### Scope audit and open merchant questions
+Creem includes fixed templates, reruns, upload-only edits and upscaling in its AI generation scope. The built-in OAuth image request is gated; the in-app Remotion template renderer, FFmpeg cutting/export and deterministic local transforms are distinct paths and have not been represented as fully compliant. Obtain written clarification for purely deterministic, local rendering/editing that invokes no AI model, and for the separate registered product website and shared checkout domain. Do not introduce a new charge for ordinary local editing or claim an exemption without this clarification. The merchant agreement remains blocked until actual requirements are satisfied.
