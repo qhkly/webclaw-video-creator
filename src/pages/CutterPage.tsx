@@ -35,6 +35,7 @@ import { allowMediaPreview, exportCut, onCutterProgress, transcribeVideo } from 
 import { FeatureGateNotice, useGate } from '../components/AccountPanel';
 import { usePlanLimits } from '../store/useAccountStore';
 import { useI18n } from '../i18n';
+import { translateProgress } from '../locale';
 import { useCutterStore } from '../store/useCutterStore';
 import { useVideoStore } from '../store/useVideoStore';
 import type { CutterProgress } from '../types';
@@ -48,7 +49,7 @@ export default function CutterPage() {
   const asr = useVideoStore((state) => state.settings.asr);
   const { videoPath, transcript, cuts, past, future } = useCutterStore();
   const { loadVideo, setTranscript, toggleCuts, cutUnits, restoreUnits, revertAi, editSegmentText, undo, redo } = useCutterStore();
-  const { t } = useI18n();
+  const { t, tr, locale } = useI18n();
   const cleanupGate = useGate('cutter.aiCleanup');
   const planLimits = usePlanLimits();
 
@@ -105,7 +106,7 @@ export default function CutterPage() {
     let cancelled = false;
     allowMediaPreview(videoPath)
       .then((path) => !cancelled && setPreviewSrc(convertFileSrc(path)))
-      .catch((caught) => !cancelled && setError(`无法打开视频：${String(caught)}`));
+      .catch((caught) => !cancelled && setError(`${tr("无法打开视频：")}${String(caught)}`));
     return () => {
       cancelled = true;
     };
@@ -236,12 +237,12 @@ export default function CutterPage() {
   };
 
   const runTranscribe = async () => {
-    if (transcript && cutCount > 0 && !window.confirm('重新转写会清空当前剪辑决策，继续？')) {
+    if (transcript && cutCount > 0 && !window.confirm(tr("重新转写会清空当前剪辑决策，继续？"))) {
       return;
     }
     setBusy('transcribe');
     setError('');
-    setProgress({ task: 'transcribe', percent: 0, message: '准备转写…' });
+    setProgress({ task: 'transcribe', percent: 0, message: tr("准备转写…") });
     try {
       const result = await transcribeVideo({
         videoPath,
@@ -256,11 +257,11 @@ export default function CutterPage() {
         },
       });
       setTranscript(result);
-      setProgress({ task: 'transcribe', percent: 100, message: `转写完成 · ${result.segments.length} 段` });
+      setProgress({ task: 'transcribe', percent: 100, message: `${tr("转写完成 · ")}${result.segments.length}${tr(" 段")}` });
     } catch (caught) {
       const fallbackHint =
         asr.provider === 'openai' || asr.provider === 'whisper-cpp'
-          ? '（可在「设置 → 语音识别」切换为「自动」，识别失败时会降级为按停顿切分）'
+          ? tr("（可在「设置 → 语音识别」切换为「自动」，识别失败时会降级为按停顿切分）")
           : '';
       setError(`${String(caught)}${fallbackHint}`);
       setProgress(null);
@@ -278,7 +279,7 @@ export default function CutterPage() {
     setBusy('export');
     setError('');
     setExported('');
-    setProgress({ task: 'export', percent: 0, message: '准备导出…' });
+    setProgress({ task: 'export', percent: 0, message: tr("准备导出…") });
     try {
       setExported(await exportCut({ videoPath, ranges, outputPath }));
     } catch (caught) {
@@ -296,7 +297,7 @@ export default function CutterPage() {
     }
     const ids = suggestCuts(units, kind === 'fillers' ? { fillers: true } : { pausesLongerThan: PAUSE_THRESHOLD });
     if (ids.length === 0) {
-      setProgress({ task: 'transcribe', percent: 100, message: kind === 'fillers' ? '没有发现语气词' : '没有发现长停顿' });
+      setProgress({ task: 'transcribe', percent: 100, message: kind === 'fillers' ? tr("没有发现语气词") : tr("没有发现长停顿") });
       return;
     }
     cutUnits(ids, 'ai');
@@ -317,8 +318,8 @@ export default function CutterPage() {
     <section className="page cutter-page rise">
       <header className="page-head head-row">
         <div>
-          <h1>文字剪辑</h1>
-          <p>导入口播 / 演示视频，删掉文字即剪掉画面，预览后用 FFmpeg 导出成片。</p>
+          <h1>{tr("文字剪辑")}</h1>
+          <p>{tr("导入口播 / 演示视频，删掉文字即剪掉画面，预览后用 FFmpeg 导出成片。")}</p>
         </div>
         <div className="header-pills">
           {videoPath && (
@@ -338,12 +339,10 @@ export default function CutterPage() {
       {!videoPath ? (
         <div className="card cutter-empty">
           <Scissors size={28} />
-          <strong>从一个本地视频开始</strong>
-          <p className="tag-dim">支持 {VIDEO_EXTENSIONS.join(' / ')}。原视频不会被修改。</p>
+          <strong>{tr("从一个本地视频开始")}</strong>
+          <p className="tag-dim">{tr("支持 ")}{VIDEO_EXTENSIONS.join(' / ')}{tr("。原视频不会被修改。")}</p>
           <button className="btn btn-primary" onClick={importVideo}>
-            <FileVideo size={16} />
-            导入视频
-          </button>
+            <FileVideo size={16} />{tr("导入视频")}</button>
         </div>
       ) : (
         <div className="cutter-grid">
@@ -356,22 +355,19 @@ export default function CutterPage() {
                 onPlay={() => setPlaying(true)}
                 onPause={() => setPlaying(false)}
                 onSeeked={(event) => setCurrentTime(event.currentTarget.currentTime)}
-                onError={() => setError('无法在预览中播放该视频（编码可能不受 WebView 支持），仍可转写与导出。')}
+                onError={() => setError(tr("无法在预览中播放该视频（编码可能不受 WebView 支持），仍可转写与导出。"))}
                 onClick={togglePlay}
               />
               <div className="cutter-controls">
                 <button className="btn btn-ghost btn-sm" onClick={togglePlay}>
                   {playing ? <Pause size={14} /> : <Play size={14} />}
                 </button>
-                <span className="cutter-time">
-                  源 {formatTime(currentTime)}
-                  {transcript && ` · 成片 ${outputTime === null ? '已剪掉' : formatTime(outputTime)}`}
+                <span className="cutter-time">{tr("源 ")}{formatTime(currentTime)}
+                  {transcript && `${tr(" · 成片 ")}${outputTime === null ? tr("已剪掉") : formatTime(outputTime)}`}
                 </span>
-                <label className="cutter-toggle" title="播放时自动跳过被删除的片段">
+                <label className="cutter-toggle" title={tr("播放时自动跳过被删除的片段")}>
                   <input type="checkbox" checked={previewCut} onChange={(event) => setPreviewCut(event.target.checked)} />
-                  <Eye size={13} />
-                  预览剪辑效果
-                </label>
+                  <Eye size={13} />{tr("预览剪辑效果")}</label>
               </div>
               {duration > 0 && (
                 <div
@@ -396,15 +392,15 @@ export default function CutterPage() {
             <div className="card cutter-actions">
               <div className="cutter-stats">
                 <div>
-                  <small>原时长</small>
+                  <small>{tr("原时长")}</small>
                   <strong>{formatTime(duration)}</strong>
                 </div>
                 <div>
-                  <small>成片</small>
+                  <small>{tr("成片")}</small>
                   <strong>{formatTime(keptSeconds)}</strong>
                 </div>
                 <div>
-                  <small>保留片段</small>
+                  <small>{tr("保留片段")}</small>
                   <strong>{ranges.length}</strong>
                 </div>
               </div>
@@ -413,7 +409,7 @@ export default function CutterPage() {
                   <div className="progress-track">
                     <div className="progress-bar" style={{ width: `${progress.percent}%` }} />
                   </div>
-                  <p className="progress-text">{progress.message}</p>
+                  <p className="progress-text">{translateProgress(locale, progress.message)}</p>
                 </div>
               )}
               {error && (
@@ -422,55 +418,45 @@ export default function CutterPage() {
                   {error}
                 </p>
               )}
-              {exported && <p className="result-path">已导出：{exported}</p>}
+              {exported && <p className="result-path">{tr("已导出：")}{exported}</p>}
               {planLimits.watermark && <p className="account-note">{t.account.freeExportNote}</p>}
               <div className="cutter-buttons">
                 <button className="btn btn-ghost btn-sm" onClick={importVideo} disabled={Boolean(busy)}>
-                  <FileVideo size={14} />
-                  更换视频
-                </button>
+                  <FileVideo size={14} />{tr("更换视频")}</button>
                 <button className="btn btn-soft btn-sm" onClick={runTranscribe} disabled={Boolean(busy)}>
                   {busy === 'transcribe' ? <RefreshCw size={14} className="spin" /> : <AudioLines size={14} />}
-                  {transcript ? '重新转写' : '转写'}
+                  {transcript ? tr("重新转写") : tr("转写")}
                 </button>
                 <button className="btn btn-primary btn-sm" onClick={runExport} disabled={Boolean(busy) || ranges.length === 0}>
-                  {busy === 'export' ? <RefreshCw size={14} className="spin" /> : <Download size={14} />}
-                  导出 MP4
-                </button>
+                  {busy === 'export' ? <RefreshCw size={14} className="spin" /> : <Download size={14} />}{tr("导出 MP4")}</button>
               </div>
             </div>
           </div>
 
           <div className="card cutter-transcript">
             <div className="card-toolbar">
-              <span>转写文本</span>
+              <span>{tr("转写文本")}</span>
               {transcript && <span className="tag-dim">{transcript.provider}</span>}
               <div className="cutter-tools">
-                <button className="btn btn-ghost btn-sm icon-only" onClick={undo} disabled={past.length === 0} title="撤销 (⌘Z)">
+                <button className="btn btn-ghost btn-sm icon-only" onClick={undo} disabled={past.length === 0} title={tr("撤销 (⌘Z)")}>
                   <Undo2 size={14} />
                 </button>
-                <button className="btn btn-ghost btn-sm icon-only" onClick={redo} disabled={future.length === 0} title="重做 (⇧⌘Z)">
+                <button className="btn btn-ghost btn-sm icon-only" onClick={redo} disabled={future.length === 0} title={tr("重做 (⇧⌘Z)")}>
                   <Redo2 size={14} />
                 </button>
-                <button className="btn btn-ghost btn-sm" onClick={() => cutSelection('toggle')} disabled={!transcript} title="删除 / 恢复选中的文字 (Delete)">
-                  <Trash2 size={14} />
-                  删除所选
-                </button>
+                <button className="btn btn-ghost btn-sm" onClick={() => cutSelection('toggle')} disabled={!transcript} title={tr("删除 / 恢复选中的文字 (Delete)")}>
+                  <Trash2 size={14} />{tr("删除所选")}</button>
               </div>
             </div>
             {transcript && (
               <div className="cutter-ai">
                 <Sparkles size={13} />
-                <button className="btn btn-soft btn-sm" disabled={!cleanupGate.allowed} onClick={() => applySuggestion('fillers')}>
-                  去语气词
-                </button>
-                <button className="btn btn-soft btn-sm" disabled={!cleanupGate.allowed} onClick={() => applySuggestion('pauses')}>
-                  删长停顿 &gt;{PAUSE_THRESHOLD}s
+                <button className="btn btn-soft btn-sm" disabled={!cleanupGate.allowed} onClick={() => applySuggestion('fillers')}>{tr("去语气词")}</button>
+                <button className="btn btn-soft btn-sm" disabled={!cleanupGate.allowed} onClick={() => applySuggestion('pauses')}>{tr("删长停顿 &gt;")}{PAUSE_THRESHOLD}s
                 </button>
                 {aiCount > 0 && (
-                  <button className="btn btn-ghost btn-sm" onClick={revertAi} title="恢复所有 AI 删除的内容">
-                    <RotateCcw size={13} />
-                    撤销 AI 改动（{aiCount}）
+                  <button className="btn btn-ghost btn-sm" onClick={revertAi} title={tr("恢复所有 AI 删除的内容")}>
+                    <RotateCcw size={13} />{tr("撤销 AI 改动（")}{aiCount}）
                   </button>
                 )}
               </div>
@@ -485,10 +471,8 @@ export default function CutterPage() {
             <div className="cutter-text" ref={transcriptRef}>
               {!transcript && (
                 <div className="cutter-placeholder">
-                  <p>点击「转写」生成可编辑文本。</p>
-                  <p className="tag-dim">
-                    当前引擎：{asr.provider}。未配置语音识别时会按停顿切分为片段，同样可以按片段剪辑；在「设置」中可配置 OpenAI 兼容接口或本地 whisper.cpp。
-                  </p>
+                  <p>{tr("点击「转写」生成可编辑文本。")}</p>
+                  <p className="tag-dim">{tr("当前引擎：")}{asr.provider}{tr("。未配置语音识别时会按停顿切分为片段，同样可以按片段剪辑；在「设置」中可配置 OpenAI 兼容接口或本地 whisper.cpp。")}</p>
                 </div>
               )}
               {blocks.map((block) => {
@@ -500,7 +484,7 @@ export default function CutterPage() {
                       data-unit-id={unit.id}
                       className={`${unitClass(unit)} cutter-gap`}
                       onClick={() => toggleCuts([unit.id])}
-                      title="停顿：点击删除 / 恢复"
+                      title={tr("停顿：点击删除 / 恢复")}
                     >
                       ⏸ {(unit.end - unit.start).toFixed(1)}s
                     </span>
@@ -515,10 +499,10 @@ export default function CutterPage() {
                       <button className="seg-time" onClick={() => seek(segment.start)}>
                         {formatTime(segment.start)}
                       </button>
-                      <button className="seg-btn" title={allCut ? '恢复整段' : '删除整段'} onClick={() => toggleCuts(block.units.map((unit) => unit.id))}>
+                      <button className="seg-btn" title={allCut ? tr("恢复整段") : tr("删除整段")} onClick={() => toggleCuts(block.units.map((unit) => unit.id))}>
                         {allCut ? <RotateCcw size={12} /> : <Trash2 size={12} />}
                       </button>
-                      <button className="seg-btn" title="修改文字" onClick={() => setEditing({ id: segment.id, text: segment.text })}>
+                      <button className="seg-btn" title={tr("修改文字")} onClick={() => setEditing({ id: segment.id, text: segment.text })}>
                         <Pencil size={12} />
                       </button>
                     </div>
@@ -541,7 +525,7 @@ export default function CutterPage() {
                         />
                         <button
                           className="seg-btn"
-                          title="保存 (Enter)"
+                          title={tr("保存 (Enter)")}
                           onClick={() => {
                             editSegmentText(segment.id, editing.text.trim());
                             setEditing(null);
@@ -549,7 +533,7 @@ export default function CutterPage() {
                         >
                           <Check size={13} />
                         </button>
-                        <button className="seg-btn" title="取消 (Esc)" onClick={() => setEditing(null)}>
+                        <button className="seg-btn" title={tr("取消 (Esc)")} onClick={() => setEditing(null)}>
                           <X size={13} />
                         </button>
                       </div>
@@ -569,9 +553,7 @@ export default function CutterPage() {
             </div>
             {transcript && (
               <div className="card-footer">
-                <span>
-                  选中文字按 Delete 删除 / 再次删除可恢复 · 点击文字跳转 · 已删除 {cutCount} 处
-                  {aiCount > 0 && <span className="ai-badge">AI {aiCount}</span>}
+                <span>{tr("选中文字按 Delete 删除 / 再次删除可恢复 · 点击文字跳转 · 已删除 ")}{cutCount}{tr(" 处")}{aiCount > 0 && <span className="ai-badge">AI {aiCount}</span>}
                 </span>
               </div>
             )}

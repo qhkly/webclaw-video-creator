@@ -9,8 +9,8 @@
 <link rel="alternate" hreflang="en" href="https://video.qhkly.com/">
 <link rel="alternate" hreflang="zh" href="https://video.qhkly.com/zh/">
 <link rel="alternate" hreflang="x-default" href="https://video.qhkly.com/">
-<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="assets/img/logo.svg">
+<link rel="icon" href="assets/img/app-icon.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/img/app-icon.png">
 <meta name="theme-color" content="#faf9fe" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e0c15" media="(prefers-color-scheme: dark)">
 
@@ -51,13 +51,14 @@
 
 <header class="nav">
   <div class="wrap nav-in">
-    <a class="brand" href="./"><img src="assets/img/logo.svg" alt="" width="26" height="26">WebClaw <span>Video Creator</span></a>
+    <a class="brand" href="./"><img src="assets/img/app-icon.png" alt="" width="26" height="26"><span class="brand-name">WebClaw <span>Video Creator</span></span></a>
     <nav class="nav-links">
       <a href="#workflow">Workflow</a>
       <a href="#features">Features</a>
       <a href="#price">Pricing</a>
       <a href="#roadmap">Roadmap</a>
       <a href="#faq">FAQ</a>
+      <a href="#support">Support</a>
     </nav>
     <div class="nav-tools">
       <div class="lang"><a href="./" aria-current="true">EN</a><a href="zh/">中文</a></div>
@@ -100,28 +101,28 @@
 </section>
 
 <!-- ===== 2. screenshots ===== -->
-<section id="screenshots">
+<section id="screenshots" hidden data-awaiting-verified-screenshots>
   <div class="wrap">
     <p class="eyebrow">A look inside</p>
     <h2>Every step of the pipeline, in one window.</h2>
     <div class="shots">
-      <figure class="shot wide" data-reveal>
+      <figure class="shot wide" data-reveal hidden>
         <div class="shot-frame"><img src="assets/img/shots/01-director.svg" width="2560" height="1600" loading="lazy" decoding="async" alt="The AI Director page where an agent drafts the video script"></div><p class="fine">Illustrative interface mockup, not a product screenshot.</p>
         <figcaption><b>The AI director.</b> Describe the video you want; the agent drafts and revises the script while you approve each step.</figcaption>
       </figure>
-      <figure class="shot" data-reveal>
+      <figure class="shot" data-reveal hidden>
         <div class="shot-frame"><img src="assets/img/shots/02-cutter.svg" width="2560" height="1600" loading="lazy" decoding="async" alt="The text-based cutter with a transcript beside a video player"></div><p class="fine">Illustrative interface mockup, not a product screenshot.</p>
         <figcaption><b>Text-based cutting.</b> Edit the transcript of a recorded video, and the export follows — delete a sentence, and it is gone from the cut.</figcaption>
       </figure>
-      <figure class="shot" data-reveal>
+      <figure class="shot" data-reveal hidden>
         <div class="shot-frame"><img src="assets/img/shots/03-scenes.svg" width="2560" height="1600" loading="lazy" decoding="async" alt="The scene manager listing scene cards with template, narration and duration"></div><p class="fine">Illustrative interface mockup, not a product screenshot.</p>
         <figcaption><b>The scene manager.</b> One card per scene: template, narration text, duration, and props.</figcaption>
       </figure>
-      <figure class="shot" data-reveal>
+      <figure class="shot" data-reveal hidden>
         <div class="shot-frame"><img src="assets/img/shots/04-preview.svg" width="2560" height="1600" loading="lazy" decoding="async" alt="A live Remotion preview playing the assembled timeline"></div><p class="fine">Illustrative interface mockup, not a product screenshot.</p>
         <figcaption><b>Live preview.</b> A Remotion player plays the timeline as you edit — no render queue just to see a change.</figcaption>
       </figure>
-      <figure class="shot wide" data-reveal>
+      <figure class="shot wide" data-reveal hidden>
         <div class="shot-frame"><img src="assets/img/shots/05-export.svg" width="2560" height="1600" loading="lazy" decoding="async" alt="The export page rendering the project to an MP4 file"></div><p class="fine">Illustrative interface mockup, not a product screenshot.</p>
         <figcaption><b>Render &amp; export.</b> The renderer produces an MP4 with voiceover and burned-in captions, with live progress.</figcaption>
       </figure>
@@ -353,6 +354,19 @@
 </section>
 
 <!-- ===== 9. get started ===== -->
+<section id="support" class="support-section">
+  <div class="wrap">
+    <p class="eyebrow">SUPPORT &amp; POLICIES</p>
+    <h2>Know what you're buying.</h2>
+    <p class="note">WebClaw Video Creator is independently developed desktop software. A Pro license unlocks export quality, watermark removal and commercial use of the software; it does not purchase model credits, a third-party subscription or rights to someone else's content.</p>
+    <div class="bento support-grid">
+      <article class="card"><h3>Billing &amp; subscriptions</h3><p>Use WebClaw Store to check current prices and payment methods, manage your purchases, and request refunds. International card payments remain pending approval and configuration.</p><a href="https://store.qhkly.com/en/products/webclaw-video-creator">Plans &amp; purchase details</a><a href="https://store.qhkly.com/en/refund">Refund policy</a></article>
+      <article class="card"><h3>Responsible use</h3><p>Do not generate, edit or distribute sexual or suggestive content, non-consensual intimate imagery, deepfakes, face swaps or illegal content. Use only material you have rights to, follow connected providers' policies and never bypass safety controls.</p><a href="terms.html">Terms &amp; acceptable use</a><a href="privacy.html">Privacy policy</a></article>
+      <article class="card"><h3>Help &amp; contact</h3><p>For installation, billing, licensing, technical issues or misuse reports, contact the developer. Please include the app version and operating system, and never send passwords or API keys.</p><a href="mailto:jiayiqiu@qhkly.com">jiayiqiu@qhkly.com</a><a href="https://store.qhkly.com/en/contact">Store customer support</a><a href="https://github.com/qhkly/webclaw-video-creator/issues">Report a technical issue</a></article>
+    </div>
+  </div>
+</section>
+
 <section id="get" class="get">
   <div class="wrap">
     <p class="eyebrow">Get started</p>
@@ -371,7 +385,7 @@
 <footer class="footer">
   <div class="wrap">
     <div class="footer-top">
-      <a class="brand" href="./"><img src="assets/img/logo.svg" alt="" width="22" height="22">WebClaw <span>Video Creator</span></a>
+      <a class="brand" href="./"><img src="assets/img/app-icon.png" alt="" width="22" height="22"><span class="brand-name">WebClaw <span>Video Creator</span></span></a>
       <nav class="footer-links">
         <a data-link="storeHomeUrl" href="https://store.qhkly.com">WebClaw Store</a>
         <a data-link="repoUrl" href="https://github.com/qhkly/webclaw-video-creator">GitHub</a>

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { getInitialLocale, translateUi, type Locale } from '../locale';
 import type { Aspect } from '../constants/aspect';
 import type { AsrSettings, CaptionSettings, CreatorSettings, SceneTemplate, VideoScene, VoiceEngine } from '../types';
 
@@ -57,6 +58,18 @@ const defaultScenes: VideoScene[] = [
   },
 ];
 
+const localizeDemoValue = (value: unknown, locale: Locale): unknown => {
+  if (typeof value === 'string') return translateUi(locale, value);
+  if (Array.isArray(value)) return value.map(item => localizeDemoValue(item, locale));
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, localizeDemoValue(item, locale)]));
+  return value;
+};
+const defaultVoice = (locale: Locale) => locale === 'en-US' ? 'en-US-GuyNeural' : 'zh-CN-YunxiNeural';
+const demoScenes: Record<Locale, VideoScene[]> = {
+  'zh-CN': defaultScenes,
+  'en-US': localizeDemoValue(defaultScenes, 'en-US') as VideoScene[],
+};
+
 interface VideoStore {
   scenes: VideoScene[];
   currentProjectId: string | null;
@@ -77,6 +90,7 @@ interface VideoStore {
   setSettings: (settings: CreatorSettings) => void;
   updateCaptionSettings: (patch: Partial<CaptionSettings>) => void;
   setScenes: (scenes: VideoScene[]) => void;
+  localizeDemo: (locale: Locale) => void;
   loadProject: (projectId: string, projectDir: string, scenes: VideoScene[], modifiedMs?: number) => void;
   markProjectSaved: (revision: number, modifiedMs: number) => void;
   updateScene: (id: string, patch: Partial<VideoScene>) => void;
@@ -85,7 +99,7 @@ interface VideoStore {
 }
 
 export const useVideoStore = create<VideoStore>((set) => ({
-  scenes: defaultScenes,
+  scenes: demoScenes[getInitialLocale()],
   currentProjectId: null,
   currentProjectDir: null,
   currentProjectModifiedMs: 0,
@@ -93,7 +107,7 @@ export const useVideoStore = create<VideoStore>((set) => ({
   savedProjectRevision: 0,
   activePage: 'agent',
   aspect: '16:9',
-  voice: 'zh-CN-YunxiNeural',
+  voice: defaultVoice(getInitialLocale()),
   engine: 'edge',
   captions: {
     enabled: true,
@@ -110,7 +124,7 @@ export const useVideoStore = create<VideoStore>((set) => ({
       model: '',
     },
     defaults: {
-      voice: 'zh-CN-YunxiNeural',
+      voice: defaultVoice(getInitialLocale()),
       aspect: '16:9',
       resolution: '1080p',
     },
@@ -145,6 +159,10 @@ export const useVideoStore = create<VideoStore>((set) => ({
         },
       };
     }),
+  localizeDemo: (locale) =>
+    set((state) => !state.currentProjectId && (state.scenes === demoScenes['zh-CN'] || state.scenes === demoScenes['en-US'])
+      ? { scenes: demoScenes[locale] }
+      : state),
   setScenes: (scenes) =>
     set((state) => ({
       scenes,

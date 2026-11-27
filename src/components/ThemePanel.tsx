@@ -1,3 +1,4 @@
+import { useI18n } from '../i18n';
 import { Check, Monitor, Moon, Palette, Sun, X } from 'lucide-react';
 import { useLayoutEffect, useMemo, useState } from 'react';
 
@@ -143,6 +144,7 @@ const applyTheme = (prefs: ThemePrefs) => {
 };
 
 export default function ThemePanel() {
+  const { tr } = useI18n();
   const [open, setOpen] = useState(false);
   const [prefs, setPrefs] = useState<ThemePrefs>(() => readPrefs());
   const currentAccent = useMemo(() => ACCENTS[prefs.accent], [prefs.accent]);
@@ -167,24 +169,22 @@ export default function ThemePanel() {
 
   return (
     <>
-      <button className="btn btn-ghost btn-sm" onClick={() => setOpen(true)} title="打开主题设置">
-        <Palette size={14} />
-        主题
-      </button>
+      <button className="btn btn-ghost btn-sm" onClick={() => setOpen(true)} title={tr("打开主题设置")}>
+        <Palette size={14} />{tr("主题")}</button>
       {open && (
-        <div className="theme-panel" role="dialog" aria-label="主题设置">
+        <div className="theme-panel" role="dialog" aria-label={tr("主题设置")}>
           <div className="theme-panel-head">
             <div>
-              <strong>主题设置</strong>
-              <span>{MODES[prefs.mode].label} · {currentAccent.label} · {RADII[prefs.radius].label}</span>
+              <strong>{tr("主题设置")}</strong>
+              <span>{tr(MODES[prefs.mode].label)} · {tr(currentAccent.label)} · {tr(RADII[prefs.radius].label)}</span>
             </div>
-            <button className="theme-close" onClick={() => setOpen(false)} title="关闭">
+            <button className="theme-close" onClick={() => setOpen(false)} title={tr("关闭")}>
               <X size={15} />
             </button>
           </div>
           <div className="theme-panel-body">
             <section className="theme-section">
-              <span className="theme-section-title">明暗模式</span>
+              <span className="theme-section-title">{tr("明暗模式")}</span>
               <div className="theme-mode-segment">
                 {Object.entries(MODES).map(([key, mode]) => {
                   const Icon = mode.icon;
@@ -196,14 +196,14 @@ export default function ThemePanel() {
                       aria-pressed={prefs.mode === key}
                     >
                       <Icon size={13} />
-                      {mode.label}
+                      {tr(mode.label)}
                     </button>
                   );
                 })}
               </div>
             </section>
             <section className="theme-section">
-              <span className="theme-section-title">主色调</span>
+              <span className="theme-section-title">{tr("主色调")}</span>
               <div className="swatch-grid">
                 {Object.entries(ACCENTS).map(([key, accent]) => {
                   const selected = prefs.accent === key;
@@ -212,7 +212,7 @@ export default function ThemePanel() {
                       className={selected ? 'swatch active' : 'swatch'}
                       key={key}
                       onClick={() => updatePrefs({ accent: key as AccentKey })}
-                      title={accent.label}
+                      title={tr(accent.label)}
                     >
                       <span style={{ background: accent.accent }} />
                       <em style={{ background: accent.tint }} />
@@ -223,7 +223,7 @@ export default function ThemePanel() {
               </div>
             </section>
             <section className="theme-section">
-              <span className="theme-section-title">圆角</span>
+              <span className="theme-section-title">{tr("圆角")}</span>
               <div className="radius-segment">
                 {Object.entries(RADII).map(([key, radius]) => (
                   <button
@@ -231,14 +231,12 @@ export default function ThemePanel() {
                     key={key}
                     onClick={() => updatePrefs({ radius: key as RadiusKey })}
                   >
-                    {radius.label}
+                    {tr(radius.label)}
                   </button>
                 ))}
               </div>
             </section>
-            <button className="theme-reset" onClick={() => updatePrefs(DEFAULT_PREFS)}>
-              恢复默认
-            </button>
+            <button className="theme-reset" onClick={() => updatePrefs(DEFAULT_PREFS)}>{tr("恢复默认")}</button>
           </div>
         </div>
       )}

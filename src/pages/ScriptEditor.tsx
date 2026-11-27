@@ -21,8 +21,9 @@ export default function ScriptEditor() {
   const setAspect = useVideoStore((state) => state.setAspect);
   const splitScript = useVideoStore((state) => state.splitScript);
   const setActivePage = useVideoStore((state) => state.setActivePage);
-  const [script, setScript] = useState(() => scenes.map((scene) => scene.narration).join('\n\n'));
-  const { t } = useI18n();
+  const [scriptDraft, setScript] = useState<string | null>(null);
+  const script = scriptDraft ?? scenes.map((scene) => scene.narration).join('\n\n');
+  const { t, tr } = useI18n();
 
   const stats = useMemo(() => {
     const minutes = scenes.reduce((total, scene) => total + scene.duration, 0) / 60;
@@ -45,20 +46,17 @@ export default function ScriptEditor() {
         <div className="header-pills">
           <span className="pill pill-muted">
             <Type size={13} />
-            {chars} 字
-          </span>
+            {chars}{tr(" 字")}</span>
           <span className="pill pill-muted">
-            <Clock3 size={13} />
-            约 {estimatedMinutes} 分钟
-          </span>
+            <Clock3 size={13} />{tr("约 ")}{estimatedMinutes}{tr(" 分钟")}</span>
         </div>
       </header>
       <div className="script-grid">
         <div className="card script-card">
           <div className="card-toolbar">
             <span>{t.scriptEditor.title}</span>
-            <span className="tag-dim">{paragraphs.length} 段</span>
-            <button className="btn btn-ghost btn-sm icon-only" onClick={() => setScript('')} disabled={!chars} title="清空">
+            <span className="tag-dim">{paragraphs.length}{tr(" 段")}</span>
+            <button className="btn btn-ghost btn-sm icon-only" onClick={() => setScript('')} disabled={!chars} title={tr("清空")}>
               <Trash2 size={14} />
             </button>
           </div>
@@ -69,7 +67,7 @@ export default function ScriptEditor() {
             placeholder={t.scriptEditor.placeholder}
           />
           <div className="card-footer">
-            <span>拆分后可在「场景」中逐镜调整模板、配音与时长</span>
+            <span>{tr("拆分后可在「场景」中逐镜调整模板、配音与时长")}</span>
             <button
               className="btn btn-primary"
               disabled={!chars}
@@ -86,9 +84,7 @@ export default function ScriptEditor() {
         <aside className="side-stack">
           <div className="card stat-card">
             <div className="field-label">
-              <Monitor size={14} />
-              画幅比例
-            </div>
+              <Monitor size={14} />{tr("画幅比例")}</div>
             <div className="aspect-options">
               {ASPECT_OPTIONS.map((option) => (
                 <button
@@ -105,16 +101,12 @@ export default function ScriptEditor() {
           </div>
           <div className="card stat-card">
             <div className="field-label">
-              <Mic size={14} />
-              默认配音
-            </div>
+              <Mic size={14} />{tr("默认配音")}</div>
             <VoiceSelector voice={voice} engine={engine} onVoiceChange={setVoice} onEngineChange={setEngine} />
           </div>
           <div className="card stat-card">
             <div className="field-label">
-              <Layers3 size={14} />
-              已识别 {scenes.length} 个场景
-            </div>
+              <Layers3 size={14} />{tr("已识别 ")}{scenes.length}{tr(" 个场景")}</div>
             <div className="recognized-scenes">
               {scenes.map((scene, index) => (
                 <div key={scene.id} className="recognized-scene">
@@ -124,9 +116,7 @@ export default function ScriptEditor() {
               ))}
             </div>
             <button className="btn btn-soft btn-block btn-sm" onClick={() => setActivePage('scenes')}>
-              <Wand2 size={14} />
-              打开场景编辑器
-            </button>
+              <Wand2 size={14} />{tr("打开场景编辑器")}</button>
           </div>
         </aside>
       </div>

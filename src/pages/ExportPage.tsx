@@ -8,6 +8,7 @@ import { usePlanLimits } from '../store/useAccountStore';
 import { onRenderProgress, renderVideo, saveScenes } from '../lib/tauri-bridge';
 import { useVideoStore } from '../store/useVideoStore';
 import { useI18n } from '../i18n';
+import { translateProgress } from '../locale';
 import type { Format, RenderProgress, Resolution } from '../types';
 
 export default function ExportPage() {
@@ -18,7 +19,7 @@ export default function ExportPage() {
   const engine = useVideoStore((state) => state.engine);
   const setVoice = useVideoStore((state) => state.setVoice);
   const setEngine = useVideoStore((state) => state.setEngine);
-  const { t } = useI18n();
+  const { t, tr, locale } = useI18n();
   const [outputDir, setOutputDir] = useState('');
   const [resolution, setResolution] = useState<Resolution>('1080p');
   const [format, setFormat] = useState<Format>('MP4');
@@ -54,10 +55,10 @@ export default function ExportPage() {
       </header>
       <div className="summary-strip card">
         {[
-          { icon: Layers3, label: '场景', value: scenes.length },
-          { icon: Clock3, label: '总时长', value: `${totalSeconds}s` },
-          { icon: Monitor, label: '画幅', value: aspect },
-          { icon: Monitor, label: '分辨率', value: resolution },
+          { icon: Layers3, label: tr("场景"), value: scenes.length },
+          { icon: Clock3, label: tr("总时长"), value: `${totalSeconds}s` },
+          { icon: Monitor, label: tr("画幅"), value: aspect },
+          { icon: Monitor, label: tr("分辨率"), value: resolution },
         ].map((item) => {
           const Icon = item.icon;
           return (
@@ -80,9 +81,7 @@ export default function ExportPage() {
           </div>
           <div className="card export-card">
             <span className="field-label">
-              <Monitor size={14} />
-              分辨率
-            </span>
+              <Monitor size={14} />{tr("分辨率")}</span>
             <div className="choice-row">
               {(['720p', '1080p', '4K'] as Resolution[]).map((item) => (
                 <button
@@ -96,7 +95,7 @@ export default function ExportPage() {
                 </button>
               ))}
             </div>
-            <span className="field-label export-format-label">格式</span>
+            <span className="field-label export-format-label">{tr("格式")}</span>
             <div className="choice-row">
               {(['MP4', 'MOV', 'WebM'] as Format[]).map((item) => (
                 <button className={format === item ? 'active' : ''} key={item} onClick={() => setFormat(item)}>
@@ -126,13 +125,13 @@ export default function ExportPage() {
         </label>
         <div className="card render-progress-card">
           <div className="progress-head">
-            <strong>{progress.percent >= 100 ? '渲染完成' : running ? '正在渲染...' : t.export.ready}</strong>
+            <strong>{progress.percent >= 100 ? tr("渲染完成") : running ? tr("正在渲染...") : t.export.ready}</strong>
             <span>{Math.round(progress.percent)}%</span>
           </div>
           <div className="progress-track">
             <div className="progress-bar" style={{ width: `${progress.percent}%` }} />
           </div>
-          <p className="progress-text">{progress.message}</p>
+          <p className="progress-text">{translateProgress(locale, progress.message)}</p>
         </div>
         {limits.watermark && <FeatureGateNotice access={higherResGate.access === 'allowed' ? 'upgrade' : higherResGate.access} message={t.account.freeExportNote} />}
         <button

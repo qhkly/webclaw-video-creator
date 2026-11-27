@@ -1,3 +1,4 @@
+import { useI18n } from '../i18n';
 import type { SceneTemplate } from '../types';
 
 export const templates: SceneTemplate[] = ['TitleSlide', 'BulletPoints', 'BigStat', 'Quote', 'CodeExplainer', 'ImageFrame', 'CTA'];
@@ -18,11 +19,12 @@ interface Props {
 }
 
 export default function TemplateSelector({ value, onChange }: Props) {
+  const { tr } = useI18n();
   return (
     <select className="select" value={value} onChange={(event) => onChange(event.target.value as SceneTemplate)}>
       {templates.map((template) => (
         <option value={template} key={template}>
-          {templateLabels[template]}
+          {tr(templateLabels[template])}
         </option>
       ))}
     </select>

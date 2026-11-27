@@ -384,3 +384,19 @@ section { padding: 104px 0; border-top: 1px solid var(--line); }
   .hero-app-main { padding: 14px; }
   .hero-app-work { grid-template-columns: 1fr; }
 }
+
+/* Shared native application icon and aligned navigation. */
+.brand { gap: 9px; flex-shrink: 0; white-space: nowrap; }
+.brand img { width: 32px; height: 32px; flex: 0 0 32px; display: block; object-fit: contain; border-radius: 0; }
+.brand .brand-name { display: inline-flex; align-items: baseline; gap: .3em; color: inherit; font-weight: 800; line-height: 1.15; }
+.brand .brand-name span { font-weight: 600; }
+.footer .brand img { width: 28px; height: 28px; flex-basis: 28px; }
+.card .ico { flex-shrink: 0; }
+.card .ico svg { display: block; width: 22px; height: 22px; }
+.support-grid .card { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.support-grid .card p { margin: 0 0 6px; }
+.support-grid .card a { font-size: 14px; overflow-wrap: anywhere; }
+.support-section .note { max-width: 78ch; }
+@media (max-width: 1180px) { .nav-in { gap: 14px; } .nav-links { gap: 14px; } }
+@media (max-width: 1050px) { .nav-links { display: none; } .nav-tools { margin-left: auto; } }
+@media (max-width: 520px) { .nav-in { height: auto; min-height: 66px; padding-block: 10px; flex-wrap: wrap; gap: 8px; } .nav-tools { margin-left: 0; flex-wrap: wrap; } .brand .brand-name { white-space: normal; } }

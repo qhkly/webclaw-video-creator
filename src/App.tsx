@@ -40,6 +40,8 @@ export default function App() {
   const markProjectSaved = useVideoStore((state) => state.markProjectSaved);
   const aspect = useVideoStore((state) => state.aspect);
   const { t, locale, setLocale } = useI18n();
+  const localizeDemo = useVideoStore((state) => state.localizeDemo);
+  useEffect(() => localizeDemo(locale), [locale, localizeDemo]);
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [projectBusy, setProjectBusy] = useState(false);
   const totalSeconds = scenes.reduce((total, scene) => total + scene.duration, 0);
@@ -230,7 +232,7 @@ export default function App() {
                   className={locale === loc ? 'locale-btn active' : 'locale-btn'}
                   onClick={() => setLocale(loc)}
                 >
-                  {LOCALE_LABELS[loc]}
+                  {locale === 'en-US' && loc === 'zh-CN' ? 'Chinese' : LOCALE_LABELS[loc]}
                 </button>
               ))}
             </div>

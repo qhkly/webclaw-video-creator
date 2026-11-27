@@ -50,7 +50,7 @@ export default function SceneManager() {
   const setScenes = useVideoStore((state) => state.setScenes);
   const updateScene = useVideoStore((state) => state.updateScene);
   const moveScene = useVideoStore((state) => state.moveScene);
-  const { t } = useI18n();
+  const { t, tr } = useI18n();
   const playerRef = useRef<PlayerRef>(null);
   const [selectedId, setSelectedId] = useState(() => scenes[0]?.id ?? '');
   const [advanced, setAdvanced] = useState(false);
@@ -124,12 +124,12 @@ export default function SceneManager() {
   const addScene = () => {
     const next = {
       id: crypto.randomUUID(),
-      title: '新场景',
+      title: tr("新场景"),
       text: '',
       narration: '',
       template: 'TitleSlide' as SceneTemplate,
       duration: 5,
-      props: { kicker: 'WEBCLAW', title: '新场景', subtitle: '从这里开始编辑', bgColor: '#0f172a' },
+      props: { kicker: 'WEBCLAW', title: tr("新场景"), subtitle: tr("从这里开始编辑"), bgColor: '#0f172a' },
     };
     setScenes([...scenes, next]);
     setSelectedId(next.id);
@@ -139,7 +139,7 @@ export default function SceneManager() {
     const copy = {
       ...selectedScene,
       id: crypto.randomUUID(),
-      title: `${selectedScene.title} 副本`,
+      title: `${selectedScene.title}${tr(" 副本")}`,
       props: { ...selectedScene.props },
       audio: undefined,
     };
@@ -197,7 +197,7 @@ export default function SceneManager() {
     const existingBg = selectedScene.props.bgColor;
     const defaults =
       template === 'BulletPoints'
-        ? { title: selectedScene.title, bullets: ['第一点', '第二点', '第三点'], bgColor: existingBg ?? '#0b1220' }
+        ? { title: selectedScene.title, bullets: [tr("第一点"), tr("第二点"), tr("第三点")], bgColor: existingBg ?? '#0b1220' }
         : template === 'BigStat'
           ? { stat: '5×', label: selectedScene.title, bgColor: existingBg ?? '#134e4a' }
           : template === 'Quote'
@@ -205,7 +205,7 @@ export default function SceneManager() {
             : template === 'CodeExplainer'
               ? { caption: selectedScene.title, code: selectedScene.text || 'render(scenes)', bgColor: existingBg ?? '#0c1322' }
               : template === 'ImageFrame'
-                ? { caption: selectedScene.title, subtitle: selectedScene.text || '产品截图 / B-roll', bgColor: existingBg ?? '#0b1220' }
+                ? { caption: selectedScene.title, subtitle: selectedScene.text || tr("产品截图 / B-roll"), bgColor: existingBg ?? '#0b1220' }
                 : { kicker: 'WEBCLAW', title: selectedScene.title, subtitle: selectedScene.text, bgColor: existingBg ?? '#0f172a' };
     updateScene(selectedScene.id, { template, props: defaults });
   };
@@ -215,12 +215,12 @@ export default function SceneManager() {
       <aside className="scene-strip">
         <div className="strip-head">
           <div>
-            <strong>分镜</strong>
+            <strong>{tr("分镜")}</strong>
             <span className="tag-dim">
-              {scenes.length} 场景 · {totalSeconds}s
+              {scenes.length}{tr(" 场景 · ")}{totalSeconds}s
             </span>
           </div>
-          <button className="btn btn-soft btn-icon" onClick={addScene} title="添加场景">
+          <button className="btn btn-soft btn-icon" onClick={addScene} title={tr("添加场景")}>
             <ListPlus size={16} />
           </button>
         </div>
@@ -240,7 +240,7 @@ export default function SceneManager() {
                 </div>
                 <div className="thumb-meta">
                   <span>{scene.title}</span>
-                  <small>{templateLabels[scene.template]}</small>
+                  <small>{tr(templateLabels[scene.template])}</small>
                 </div>
               </button>
             );
@@ -252,7 +252,7 @@ export default function SceneManager() {
         <div className="canvas-toolbar">
           <span className="pill pill-accent">
             <Sparkles size={13} />
-            {templateLabels[selectedScene.template]}
+            {tr(templateLabels[selectedScene.template])}
           </span>
           <strong>{selectedScene.title}</strong>
           <div className="toolbar-actions">
@@ -262,10 +262,10 @@ export default function SceneManager() {
             <button className="btn btn-icon btn-ghost" onClick={() => moveScene(selectedScene.id, 1)} title={t.sceneCard.moveDown}>
               <ArrowDown size={15} />
             </button>
-            <button className="btn btn-icon btn-ghost" onClick={duplicateScene} title="复制">
+            <button className="btn btn-icon btn-ghost" onClick={duplicateScene} title={tr("复制")}>
               <Copy size={15} />
             </button>
-            <button className="btn btn-icon btn-ghost" onClick={deleteScene} disabled={scenes.length <= 1} title="删除">
+            <button className="btn btn-icon btn-ghost" onClick={deleteScene} disabled={scenes.length <= 1} title={tr("删除")}>
               <Trash2 size={15} />
             </button>
           </div>
@@ -287,7 +287,7 @@ export default function SceneManager() {
             />
           </div>
           <div className="scene-scrubber">
-            <button className="btn btn-primary btn-icon" onClick={toggleScenePlayback} title={isScenePlaying ? '暂停' : '播放'}>
+            <button className="btn btn-primary btn-icon" onClick={toggleScenePlayback} title={isScenePlaying ? tr("暂停") : tr("播放")}>
               {isScenePlaying ? <Pause size={16} /> : <Play size={16} />}
             </button>
             <input
@@ -309,7 +309,7 @@ export default function SceneManager() {
         <div className="properties-head">{t.sceneManager.title}</div>
         <div className="properties-scroll">
           <label>
-            <span className="field-label">场景名称</span>
+            <span className="field-label">{tr("场景名称")}</span>
             <input
               className="input"
               value={selectedScene.title}
@@ -331,7 +331,7 @@ export default function SceneManager() {
                     onClick={() => changeTemplate(template)}
                   >
                     <Icon size={17} />
-                    <span>{templateLabels[template]}</span>
+                    <span>{tr(templateLabels[template])}</span>
                   </button>
                 );
               })}
@@ -354,15 +354,15 @@ export default function SceneManager() {
             {selectedScene.template === 'TitleSlide' && (
               <>
                 <label>
-                  <span className="field-label">标签</span>
+                  <span className="field-label">{tr("标签")}</span>
                   <input className="input" value={String(selectedScene.props.kicker ?? '')} onChange={(event) => updateProp('kicker', event.target.value)} />
                 </label>
                 <label>
-                  <span className="field-label">主标题</span>
+                  <span className="field-label">{tr("主标题")}</span>
                   <input className="input" value={String(selectedScene.props.title ?? '')} onChange={(event) => updateProp('title', event.target.value)} />
                 </label>
                 <label>
-                  <span className="field-label">副标题</span>
+                  <span className="field-label">{tr("副标题")}</span>
                   <input className="input" value={String(selectedScene.props.subtitle ?? '')} onChange={(event) => updateProp('subtitle', event.target.value)} />
                 </label>
               </>
@@ -370,11 +370,11 @@ export default function SceneManager() {
             {selectedScene.template === 'BulletPoints' && (
               <>
                 <label>
-                  <span className="field-label">标题</span>
+                  <span className="field-label">{tr("标题")}</span>
                   <input className="input" value={String(selectedScene.props.title ?? '')} onChange={(event) => updateProp('title', event.target.value)} />
                 </label>
                 <label>
-                  <span className="field-label">要点</span>
+                  <span className="field-label">{tr("要点")}</span>
                   <textarea
                     className="textarea"
                     value={(Array.isArray(selectedScene.props.bullets) ? selectedScene.props.bullets : []).map(String).join('\n')}
@@ -386,11 +386,11 @@ export default function SceneManager() {
             {selectedScene.template === 'BigStat' && (
               <>
                 <label>
-                  <span className="field-label">数字</span>
+                  <span className="field-label">{tr("数字")}</span>
                   <input className="input" value={String(selectedScene.props.stat ?? '')} onChange={(event) => updateProp('stat', event.target.value)} />
                 </label>
                 <label>
-                  <span className="field-label">说明</span>
+                  <span className="field-label">{tr("说明")}</span>
                   <input className="input" value={String(selectedScene.props.label ?? '')} onChange={(event) => updateProp('label', event.target.value)} />
                 </label>
               </>
@@ -398,11 +398,11 @@ export default function SceneManager() {
             {selectedScene.template === 'Quote' && (
               <>
                 <label>
-                  <span className="field-label">引文</span>
+                  <span className="field-label">{tr("引文")}</span>
                   <textarea className="textarea" value={String(selectedScene.props.quote ?? '')} onChange={(event) => updateProp('quote', event.target.value)} />
                 </label>
                 <label>
-                  <span className="field-label">署名</span>
+                  <span className="field-label">{tr("署名")}</span>
                   <input className="input" value={String(selectedScene.props.author ?? '')} onChange={(event) => updateProp('author', event.target.value)} />
                 </label>
               </>
@@ -410,11 +410,11 @@ export default function SceneManager() {
             {selectedScene.template === 'CodeExplainer' && (
               <>
                 <label>
-                  <span className="field-label">标题</span>
+                  <span className="field-label">{tr("标题")}</span>
                   <input className="input" value={String(selectedScene.props.caption ?? '')} onChange={(event) => updateProp('caption', event.target.value)} />
                 </label>
                 <label>
-                  <span className="field-label">代码</span>
+                  <span className="field-label">{tr("代码")}</span>
                   <textarea className="textarea mono small-mono" value={String(selectedScene.props.code ?? '')} onChange={(event) => updateProp('code', event.target.value)} />
                 </label>
               </>
@@ -422,11 +422,11 @@ export default function SceneManager() {
             {selectedScene.template === 'ImageFrame' && (
               <>
                 <label>
-                  <span className="field-label">字幕</span>
+                  <span className="field-label">{tr("字幕")}</span>
                   <input className="input" value={String(selectedScene.props.caption ?? '')} onChange={(event) => updateProp('caption', event.target.value)} />
                 </label>
                 <label>
-                  <span className="field-label">说明</span>
+                  <span className="field-label">{tr("说明")}</span>
                   <input className="input" value={String(selectedScene.props.subtitle ?? '')} onChange={(event) => updateProp('subtitle', event.target.value)} />
                 </label>
               </>
@@ -434,25 +434,25 @@ export default function SceneManager() {
             {selectedScene.template === 'CTA' && (
               <>
                 <label>
-                  <span className="field-label">标签</span>
+                  <span className="field-label">{tr("标签")}</span>
                   <input className="input" value={String(selectedScene.props.kicker ?? '')} onChange={(event) => updateProp('kicker', event.target.value)} />
                 </label>
                 <label>
-                  <span className="field-label">主标题</span>
+                  <span className="field-label">{tr("主标题")}</span>
                   <input className="input" value={String(selectedScene.props.title ?? '')} onChange={(event) => updateProp('title', event.target.value)} />
                 </label>
                 <label>
-                  <span className="field-label">副标题</span>
+                  <span className="field-label">{tr("副标题")}</span>
                   <input className="input" value={String(selectedScene.props.subtitle ?? '')} onChange={(event) => updateProp('subtitle', event.target.value)} />
                 </label>
                 <label>
-                  <span className="field-label">行动按钮</span>
+                  <span className="field-label">{tr("行动按钮")}</span>
                   <input className="input" value={String(selectedScene.props.actionText ?? '')} onChange={(event) => updateProp('actionText', event.target.value)} />
                 </label>
               </>
             )}
             <label>
-              <span className="field-label">背景色</span>
+              <span className="field-label">{tr("背景色")}</span>
               <input className="input color-input" type="color" value={String(selectedScene.props.bgColor ?? '#0f172a')} onChange={(event) => updateProp('bgColor', event.target.value)} />
             </label>
           </div>
@@ -466,7 +466,7 @@ export default function SceneManager() {
           </label>
           <button className="btn btn-ghost btn-sm advanced-toggle" onClick={() => setAdvanced(!advanced)}>
             <Code2 size={13} />
-            {advanced ? '返回可视化编辑' : '高级 JSON 编辑'}
+            {advanced ? tr("返回可视化编辑") : tr("高级 JSON 编辑")}
           </button>
           {advanced && (
             <label>
@@ -481,22 +481,20 @@ export default function SceneManager() {
           )}
           <div className="asset-section">
             <span className="field-label">
-              <Image size={13} />
-              素材背景
-            </span>
+              <Image size={13} />{tr("素材背景")}</span>
             <div className="path-row">
               <input
                 className="input"
                 value={assetQuery || selectedScene.background?.query || ''}
                 onChange={(event) => setAssetQuery(event.target.value)}
-                placeholder="Pexels 关键词"
+                placeholder={tr("Pexels 关键词")}
               />
               <button
                 className="btn btn-ghost btn-icon"
-                title="搜索素材"
+                title={tr("搜索素材")}
                 onClick={async () => {
                   const query = (assetQuery || selectedScene.background?.query || selectedScene.title).trim();
-                  setAssetStatus('搜索中...');
+                  setAssetStatus(tr("搜索中..."));
                   try {
                     const orientation = aspect === '9:16' ? 'portrait' : aspect === '1:1' ? 'square' : 'landscape';
                     const result = await fetchAssets({
@@ -507,7 +505,7 @@ export default function SceneManager() {
                     });
                     setAssetQuery(result.query);
                     setAssetCandidates(result.candidates);
-                    setAssetStatus(result.candidates.length ? `${result.candidates.length} 个候选` : '没有找到候选素材');
+                    setAssetStatus(result.candidates.length ? `${result.candidates.length}${tr(" 个候选")}` : tr("没有找到候选素材"));
                   } catch (error) {
                     setAssetStatus(String(error));
                   }
@@ -520,9 +518,7 @@ export default function SceneManager() {
               <button
                 className="btn btn-soft btn-sm"
                 onClick={() => updateScene(selectedScene.id, { background: { kind: 'none' } })}
-              >
-                清除背景
-              </button>
+              >{tr("清除背景")}</button>
               <span className="tag-dim">{assetStatus}</span>
             </div>
             {assetCandidates.length > 0 && (
@@ -546,7 +542,7 @@ export default function SceneManager() {
                       }
                     >
                       {asset.thumb ? <img src={asset.thumb} alt="" /> : <span>{asset.type}</span>}
-                      <em>{asset.type === 'video' ? '视频' : '图片'}</em>
+                      <em>{asset.type === 'video' ? tr("视频") : tr("图片")}</em>
                     </button>
                   );
                 })}
@@ -557,7 +553,7 @@ export default function SceneManager() {
             {selectedScene.audio ? (
               <span className="pill pill-accent">{selectedScene.audio.duration.toFixed(1)}s</span>
             ) : (
-              <span className="pill pill-muted">未生成配音</span>
+              <span className="pill pill-muted">{tr("未生成配音")}</span>
             )}
             <button
               className="btn btn-soft btn-sm"

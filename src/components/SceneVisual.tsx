@@ -1,3 +1,4 @@
+import { useI18n } from '../i18n';
 import { Image } from 'lucide-react';
 import type { VideoScene } from '../types';
 
@@ -15,6 +16,7 @@ function listProp(value: unknown) {
 }
 
 export default function SceneVisual({ scene, compact = false }: Props) {
+  const { tr } = useI18n();
   const props = scene.props ?? {};
   const bgColor = stringProp(props.bgColor, '#0f172a');
 
@@ -59,7 +61,7 @@ export default function SceneVisual({ scene, compact = false }: Props) {
         <div className="visual-content image-visual">
           <div>
             <Image size={compact ? 18 : 34} />
-            <span>{stringProp(props.subtitle, '产品截图 / B-roll')}</span>
+            <span>{stringProp(props.subtitle, tr("产品截图 / B-roll"))}</span>
           </div>
           <strong>{stringProp(props.caption, scene.title)}</strong>
         </div>
@@ -76,7 +78,7 @@ export default function SceneVisual({ scene, compact = false }: Props) {
           <span>{stringProp(props.kicker, 'CTA')}</span>
           <h1>{stringProp(props.title, scene.title)}</h1>
           <p>{stringProp(props.subtitle, scene.text)}</p>
-          <span>{stringProp(props.actionText, '立即体验')}</span>
+          <span>{stringProp(props.actionText, tr("立即体验"))}</span>
         </div>
       )}
     </div>
