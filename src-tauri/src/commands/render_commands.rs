@@ -56,6 +56,8 @@ pub async fn render_video(
     let mut child_command = node_command();
     child_command
         .current_dir(&project_dir)
+        .env("VIDEO_CREATOR_ACCOUNT_FILE", super::account_commands::account_path(&app)?)
+        .env("VIDEO_CREATOR_GENERATION_API_URL", super::account_commands::account_api_url().unwrap_or_default())
         .arg(script_path)
         .arg("--scenes")
         .arg(scenes_json)

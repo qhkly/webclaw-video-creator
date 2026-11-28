@@ -10,12 +10,12 @@ export const loadGenerationSession = async () => {
   const origin = String(process.env.VIDEO_CREATOR_GENERATION_API_URL ?? '').replace(/\/$/, '');
   const path = process.env.VIDEO_CREATOR_ACCOUNT_FILE;
   if (!allowedOrigins.has(origin) || !path) throw new Error('AI generation compliance service is not configured.');
-  let session, user, generationConsentUser;
-  try { ({ session, user, generationConsentUser } = JSON.parse(await readFile(path, 'utf8'))); } catch {}
+  let session, user, generationConsentUser, generationConsentVersion;
+  try { ({ session, user, generationConsentUser, generationConsentVersion } = JSON.parse(await readFile(path, 'utf8'))); } catch {}
   if (typeof session?.token !== 'string' || !session.token.startsWith('vcs_') || !(session.expiresAt > Date.now() / 1000)) {
-    throw new Error('Sign in to WebClaw before generating AI images.');
+    throw new Error('Sign in to WebClaw before generating images or video.');
   }
-  if (!user?.authUserId || generationConsentUser !== user.authUserId) throw new Error('Enable AI image generation in Settings after reading the content screening notice.');
+  if (!user?.authUserId || generationConsentUser !== user.authUserId || generationConsentVersion !== 2) throw new Error('Enable image and video generation in Settings after reading the content screening notice.');
   return { origin, token: session.token };
 };
 
@@ -37,7 +37,8 @@ const call = async ({ origin, token }, route, body, fetchImpl) => {
   return data;
 };
 
-export const withModeratedGeneration = async ({ prompt, generate, loadSession = loadGenerationSession, fetchImpl = fetch, report = () => {} }) => {
+export const withModeratedOperation = async ({ kind, prompt, generate, validate, loadSession = loadGenerationSession, fetchImpl = fetch, report = () => {} }) => {
+  if (!['image', 'video'].includes(kind) || typeof prompt !== 'string' || !prompt.trim() || prompt.length > 8000) throw new Error('Invalid generation content; shorten the text before retrying.');
   const credentials = await loadSession();
   const requestId = randomUUID();
   const finish = async outcome => {
@@ -50,7 +51,7 @@ export const withModeratedGeneration = async ({ prompt, generate, loadSession = 
     throw error;
   };
   try {
-    const permit = await call(credentials, 'begin', { requestId, prompt }, fetchImpl);
+    const permit = await call(credentials, 'begin', { requestId, prompt, kind }, fetchImpl);
     if (typeof permit.generationId !== 'string' || !Number.isSafeInteger(permit.cost) || permit.cost < 1) {
       throw new Error('Invalid AI generation authorization.');
     }
@@ -62,10 +63,10 @@ export const withModeratedGeneration = async ({ prompt, generate, loadSession = 
     }
     throw error;
   }
-  let image;
+  let result;
   try {
-    image = await generate();
-    if (!(image?.bytes instanceof Uint8Array) || !image.bytes.length) throw new Error('Image provider returned no image.');
+    result = await generate();
+    if (!(await validate(result))) throw new Error('Generation returned no usable output.');
   } catch (error) {
     try {
       const result = await finish('failed');
@@ -76,5 +77,10 @@ export const withModeratedGeneration = async ({ prompt, generate, loadSession = 
   // A successful model result must not be refunded just because recording
   // completion failed. Keep the generated image and the original debit.
   try { await finish('success'); } catch { report('Generation completed; completion record pending.'); }
-  return image;
+  return result;
 };
+
+export const withModeratedGeneration = options => withModeratedOperation({
+  ...options, kind: 'image',
+  validate: image => image?.bytes instanceof Uint8Array && image.bytes.length > 0,
+});

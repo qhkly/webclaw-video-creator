@@ -205,10 +205,11 @@ const enUS: typeof zhCN = {
     },
   },
   account: {
-    generationTitle: "AI image generation credits",
-    generationNotice: "Your image prompt and an account-linked generation ID are sent to Creem for content screening before the model runs. Generation spends credits; failed generation debits are reconciled. Your media files and model credentials stay local.",
+    generationTitle: "Image and video generation credits",
+    generationNotice: "Before image generation or template video rendering, your prompt or scene text, narration, captions and an account-linked generation ID are sent to Creem for screening. Each generation spends credits; failed generation debits are reconciled. Local media files and model credentials stay local.",
     generationBalance: "Available credits",
     generationCost: "Credits per image",
+    generationVideoCost: "Credits per video render",
     generationUnavailable: "AI generation service is unavailable. No generation will be started.",
     generationRefresh: "Refresh credits",
     generationAccept: "Enable AI generation and check credits",

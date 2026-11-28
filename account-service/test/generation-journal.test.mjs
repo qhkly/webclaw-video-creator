@@ -30,7 +30,7 @@ const setup = (overrides = {}) => {
     },
     list: async ({ prefix }) => new Map([...records].filter(([k]) => k.startsWith(prefix))),
   };
-  const journal = new GenerationJournal({ storage }, { CREEM_IMAGE_CREDIT_COST: '1', CREEM_GENERATION_HOURLY_LIMIT: '10' });
+  const journal = new GenerationJournal({ storage }, { CREEM_IMAGE_CREDIT_COST: '1', CREEM_VIDEO_CREDIT_COST: '3', CREEM_GENERATION_HOURLY_LIMIT: '10' });
   const client = {
     customer: async i => { assert.equal(i.sub, identity.sub); return 'cust_one'; },
     wallet: async id => { assert.equal(id, 'cust_one'); return 'cca_one'; },
@@ -145,4 +145,16 @@ test('failed reversal schedules near-term recovery instead of waiting for the in
   unavailable = false;
   await journal.alarm();
   assert.equal((await request('finish', { requestId, outcome: 'failed' })).body.state, 'refunded');
+});
+
+
+test('video render uses a server-controlled price and records its generation type', async () => {
+  const { request, calls, records } = setup();
+  const res = await request('begin', { requestId, prompt: 'Template video: title and captions', kind: 'video', cost: 1 });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.cost, 3);
+  assert.equal(calls.find(([name]) => name === 'debit')[1].cost, 3);
+  assert.equal(records.get('active-generation').kind, 'video');
+  assert.equal((await request('finish', { requestId, outcome: 'success' })).body.state, 'completed');
+  assert.equal((await request('begin', { requestId: requestId2, prompt, kind: 'unsupported' })).status, 400);
 });

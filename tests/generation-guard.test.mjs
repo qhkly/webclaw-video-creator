@@ -14,7 +14,8 @@ const setup = ({ reject = false, loseDebit = false, generationFails = false, los
       events.push('begin');
       requestId = body.requestId;
       assert.equal(body.prompt, 'The exact prompt');
-      assert.deepEqual(Object.keys(body).sort(), ['prompt', 'requestId']);
+      assert.equal(body.kind, 'image');
+      assert.deepEqual(Object.keys(body).sort(), ['kind', 'prompt', 'requestId']);
       if (loseDebit) throw new Error('offline');
       if (reject) return Response.json({ error: 'prompt_rejected' }, { status: 422 });
       return Response.json({ generationId: 'server-id', cost: 1 });

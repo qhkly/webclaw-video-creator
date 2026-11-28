@@ -10,8 +10,8 @@ const MAX_PENDING_AGE = 10 * 60_000;
 const REQUEST_RE = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const validIdentity = (identity) => typeof identity?.sub === 'string' && identity.sub.length > 0 && identity.sub.length <= 200 &&
   typeof identity.email === 'string' && identity.email.includes('@');
-const costFor = (env) => {
-  const cost = Number(env.CREEM_IMAGE_CREDIT_COST);
+const costFor = (env, kind = 'image') => {
+  const cost = Number(kind === 'video' ? env.CREEM_VIDEO_CREDIT_COST : env.CREEM_IMAGE_CREDIT_COST);
   if (!Number.isSafeInteger(cost) || cost < 1) throw new CreditError('generation_not_configured');
   return cost;
 };
@@ -48,8 +48,8 @@ export class GenerationJournal {
 
   // Keep request IDs for replay prevention, even after the generation finishes.
   // Only a single active request per user. No prompt is persisted.
-  begin = async (client, identity, { requestId, prompt }) => {
-    if (!REQUEST_RE.test(requestId ?? '') || typeof prompt !== 'string' || !prompt.trim() || prompt.length > 8000) {
+  begin = async (client, identity, { requestId, prompt, kind = 'image' }) => {
+    if (!['image', 'video'].includes(kind) || !REQUEST_RE.test(requestId ?? '') || typeof prompt !== 'string' || !prompt.trim() || prompt.length > 8000) {
       return fail('invalid_generation_request', 400);
     }
     const existing = await this.storage.get(KEY);
@@ -66,12 +66,12 @@ export class GenerationJournal {
     await this.storage.put(countKey, count + 1);
     await this.storage.put('request:' + requestId, now);
     await this.storage.setAlarm(now + MAX_PENDING_AGE);
-    const cost = costFor(this.env);
+    const cost = costFor(this.env, kind);
     const { accountId } = await this.wallet(client, identity);
     if (await client.balance(accountId) < BigInt(cost)) return fail('insufficient_balance', 402);
     const generationId = crypto.randomUUID(); // global merchant-wide idempotency, never chosen by a caller
     const moderationId = await client.screen({ userId: identity.sub, generationId, prompt });
-    const operation = { requestId, generationId, accountId, cost, moderationId, state: 'debit_pending', createdAt: now };
+    const operation = { requestId, generationId, accountId, cost, kind, moderationId, state: 'debit_pending', createdAt: now };
     await this.storage.put(KEY, operation);
     let transactionId;
     try {
@@ -149,7 +149,7 @@ export class GenerationJournal {
       const client = this.client();
       if (action === 'wallet') {
         const { customerId, accountId } = await this.wallet(client, identity);
-        return reply({ customerId, balance: String(await client.balance(accountId)), imageCost: costFor(this.env) });
+        return reply({ customerId, balance: String(await client.balance(accountId)), imageCost: costFor(this.env), videoCost: costFor(this.env, 'video') });
       }
       if (action === 'begin') return await this.begin(client, identity, body ?? {});
       if (action === 'finish') return await this.finish(client, body ?? {});

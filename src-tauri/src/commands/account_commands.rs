@@ -134,7 +134,7 @@ pub struct Membership {
 ///
 /// Only what WebClaw pays for or premium output is a plan limit. Capabilities the user pays
 /// for themselves (their own agent CLI / ChatGPT login and quota, their own API keys, this
-/// machine) are not: AI Director, AI cleanup and ChatGPT-OAuth image generation are free.
+/// machine) are not: AI Director and AI cleanup use the user’s providers; image/video generation also requires moderated credits.
 #[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct PlanLimits {
@@ -207,6 +207,7 @@ pub(crate) struct StoredAccount {
     pub(crate) user: Option<AccountUser>,
     session: Option<AppSession>,
     generation_consent_user: Option<String>,
+    generation_consent_version: u32,
     membership: Option<Membership>,
     membership_checked_at: Option<u64>,
     signed_in_at: u64,
@@ -888,9 +889,10 @@ pub async fn account_generation_status(app: AppHandle, accept: Option<bool>, ref
                 return Ok(json!({ "consented": false, "unavailable": true }));
             }
             account.generation_consent_user = if accept { user_id.clone() } else { None };
+            account.generation_consent_version = if accept { 2 } else { 0 };
             save(&app, &account).await?;
         }
-        (user_id.is_some() && user_id == account.generation_consent_user, account.session)
+        (user_id.is_some() && user_id == account.generation_consent_user && account.generation_consent_version == 2, account.session)
     };
     let mut result = json!({ "consented": consented });
     if !consented || !refresh { return Ok(result); }
@@ -905,10 +907,11 @@ pub async fn account_generation_status(app: AppHandle, accept: Option<bool>, ref
     if let Ok(response) = client.get(format!("{api}/v1/generation/wallet")).bearer_auth(&session.token).send().await {
         if response.status().is_success() {
             if let Ok(wallet) = response.json::<Value>().await {
-                if let (Some(balance), Some(cost)) = (wallet["balance"].as_str(), wallet["imageCost"].as_u64()) {
-                    if !balance.is_empty() && balance.bytes().all(|byte| byte.is_ascii_digit()) && cost > 0 {
+                if let (Some(balance), Some(cost), Some(video_cost)) = (wallet["balance"].as_str(), wallet["imageCost"].as_u64(), wallet["videoCost"].as_u64()) {
+                    if !balance.is_empty() && balance.bytes().all(|byte| byte.is_ascii_digit()) && cost > 0 && video_cost > 0 {
                         result["balance"] = json!(balance);
                         result["imageCost"] = json!(cost);
+                        result["videoCost"] = json!(video_cost);
                         return Ok(result);
                     }
                 }
@@ -1122,6 +1125,7 @@ mod tests {
             signed_in_at: 1,
             support_grant: Some("sg1_secret-support-grant".into()),
             generation_consent_user: None,
+            generation_consent_version: 0,
         };
         let rt = Runtime {
             login_status: "idle",

@@ -106,7 +106,7 @@ test('Remotion render: a free 4K request renders 720p with the watermark in the 
   const render = async (name, extra) => {
     const output = join(dir, name);
     const { code, stdout, stderr } = await run(process.execPath, [
-      join('scripts', 'render.mjs'), '--scenes', scenes, '--outputDir', dir, '--output', output, ...extra,
+      '--import', './tests/fixtures/render-test-session.mjs', join('scripts', 'render.mjs'), '--scenes', scenes, '--outputDir', dir, '--output', output, ...extra,
     ]);
     assert.equal(code, 0, stderr);
     const done = stdout.split('\n').filter((line) => line.startsWith('{')).map((line) => JSON.parse(line)).find((line) => line.type === 'done');

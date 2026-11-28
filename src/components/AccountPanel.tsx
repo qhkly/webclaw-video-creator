@@ -212,7 +212,7 @@ function GenerationCredits() {
     <div className="generation-credits">
       <strong>{t.account.generationTitle}</strong>
       <p className="account-desc">{t.account.generationNotice}</p>
-      {status.balance !== undefined && <p className="account-note">{t.account.generationBalance}: {status.balance} · {t.account.generationCost}: {status.imageCost}</p>}
+      {status.balance !== undefined && <p className="account-note">{t.account.generationBalance}: {status.balance} · {t.account.generationCost}: {status.imageCost} · {t.account.generationVideoCost}: {status.videoCost}</p>}
       {status.unavailable && <p className="account-note">{t.account.generationUnavailable}</p>}
       <div className="account-actions">
         <button type="button" disabled={busy} className="btn btn-ghost btn-sm" onClick={() => void change(status.consented ? null : true, true)}>

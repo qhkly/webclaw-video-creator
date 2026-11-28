@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { sandboxConfig } from '../sandbox-config.mjs';
 import { GenerationJournal } from '../src/generation-journal.js';
 
-const env = { VIDEO_CREATOR_SANDBOX_KV_ID: 'f'.repeat(32), CREEM_IMAGE_CREDIT_COST: '1', CREEM_GENERATION_HOURLY_LIMIT: '2' };
+const env = { VIDEO_CREATOR_SANDBOX_KV_ID: 'f'.repeat(32), CREEM_IMAGE_CREDIT_COST: '1', CREEM_VIDEO_CREDIT_COST: '2', CREEM_GENERATION_HOURLY_LIMIT: '2' };
 test('sandbox configuration separates Worker, KV, hostname and test-only mode without copying secrets', () => {
   const config = sandboxConfig({ ...env, CREEM_GENERATION_API_KEY: 'not-for-output', STORE_CLIENT_SECRET: 'not-for-output' });
   assert.equal(config.name, 'webclaw-video-creator-account-sandbox');
