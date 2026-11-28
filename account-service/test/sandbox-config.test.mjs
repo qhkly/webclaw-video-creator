@@ -22,3 +22,8 @@ test('sandbox-only Worker rejects live mode even with a matching live key', () =
   const journal = new GenerationJournal({ storage: {} }, { CREEM_GENERATION_SANDBOX_ONLY: '1', CREEM_GENERATION_MODE: 'live', CREEM_GENERATION_API_KEY: 'creem_example' });
   assert.throws(() => journal.client(), error => error.code === 'generation_not_configured');
 });
+
+test('live generation cannot be enabled merely by supplying a live key', () => {
+  const journal = new GenerationJournal({ storage: {} }, { CREEM_GENERATION_MODE: 'live', CREEM_GENERATION_API_KEY: 'creem_example' });
+  assert.throws(() => journal.client(), error => error.code === 'generation_not_configured');
+});

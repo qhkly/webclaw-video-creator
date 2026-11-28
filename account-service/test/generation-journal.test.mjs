@@ -7,7 +7,7 @@ const identity = { sub: 'auth-user', email: 'example@example.com' };
 const requestId = '11111111-1111-4111-8111-111111111111';
 const requestId2 = '22222222-2222-4222-8222-222222222222';
 const prompt = 'A geometric blue illustration';
-const setup = (overrides = {}) => {
+const setup = (overrides = {}, mode = 'test') => {
   const records = new Map();
   const calls = [];
   const alarms = [];
@@ -30,7 +30,7 @@ const setup = (overrides = {}) => {
     },
     list: async ({ prefix }) => new Map([...records].filter(([k]) => k.startsWith(prefix))),
   };
-  const journal = new GenerationJournal({ storage }, { CREEM_IMAGE_CREDIT_COST: '1', CREEM_VIDEO_CREDIT_COST: '3', CREEM_GENERATION_HOURLY_LIMIT: '10' });
+  const journal = new GenerationJournal({ storage }, { CREEM_GENERATION_MODE: mode, CREEM_IMAGE_CREDIT_COST: '1', CREEM_VIDEO_CREDIT_COST: '3', CREEM_GENERATION_HOURLY_LIMIT: '10' });
   const client = {
     customer: async i => { assert.equal(i.sub, identity.sub); return 'cust_one'; },
     wallet: async id => { assert.equal(id, 'cust_one'); return 'cca_one'; },
@@ -157,4 +157,18 @@ test('video render uses a server-controlled price and records its generation typ
   assert.equal(records.get('active-generation').kind, 'video');
   assert.equal((await request('finish', { requestId, outcome: 'success' })).body.state, 'completed');
   assert.equal((await request('begin', { requestId: requestId2, prompt, kind: 'unsupported' })).status, 400);
+});
+
+
+test('live failure claims cannot automatically refund a successful local generation', async () => {
+  const { request, calls, records } = setup({}, 'live');
+  const first = await request('begin', { requestId, prompt });
+  assert.equal(first.status, 200);
+  const result = await request('finish', { requestId, outcome: 'failed' });
+  assert.deepEqual(result.body, { state: 'failure_review_required', generationId: first.body.generationId });
+  assert.equal((await request('finish', { requestId, outcome: 'failed' })).body.state, 'failure_review_required');
+  assert.equal((await request('finish', { requestId, outcome: 'success' })).body.state, 'failure_review_required');
+  assert.equal(calls.filter(([type]) => type === 'reverse').length, 0);
+  assert.equal(records.get('audit:' + first.body.generationId).transactionId, 'cct_one');
+  assert.equal(records.has('active-generation'), false);
 });

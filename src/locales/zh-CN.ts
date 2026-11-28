@@ -79,6 +79,7 @@ const zhCN = {
     cli: '执行 Agent',
     cliAuto: '自动选择（推荐）',
     notInstalled: '未安装',
+    compliancePending: '暂时停用，等待合规验证',
     model: '模型',
     modelPlaceholder: '留空跟随 CLI 默认',
     approval: '确认策略',

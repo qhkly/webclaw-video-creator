@@ -35,6 +35,7 @@ export class GenerationJournal {
     // through a test service, or report sandbox credits as real.
     const mode = this.env.CREEM_GENERATION_MODE;
     if ((this.env.CREEM_GENERATION_SANDBOX_ONLY === '1' && mode !== 'test') ||
+        (mode === 'live' && this.env.CREEM_GENERATION_LIVE_READY !== '1') ||
         !['test', 'live'].includes(mode) || typeof key !== 'string' ||
         key.startsWith('creem_test_') !== (mode === 'test')) throw new CreditError('generation_not_configured');
     return createCreditsClient({ apiKey: key });
@@ -102,6 +103,13 @@ export class GenerationJournal {
     // Untrusted local failure reporting cannot prove model failure; retain an
     // audit record and do not expose a generic transaction reversal endpoint.
     if (operation.state === 'authorized') {
+      // A desktop client is not a trusted execution environment. A live
+      // refund claim alone is not evidence that the provider failed.
+      // Sandbox exercises automatic reversal; live disputes are reviewed
+      // against provider evidence and the original Creem transaction.
+      if (this.env.CREEM_GENERATION_MODE !== 'test') {
+        return this.settle(operation, 'failure_review_required');
+      }
       await this.storage.put(KEY, { ...operation, state: 'reversal_pending' });
       return this.reconcile(client, { ...operation, state: 'reversal_pending' });
     }
@@ -110,7 +118,7 @@ export class GenerationJournal {
   };
 
   settle = async (operation, state) => {
-    const result = { state };
+    const result = { state, ...(state === 'failure_review_required' ? { generationId: operation.generationId } : {}) };
     // Publish the terminal result and its audit record, and release the
     // active slot in one durable transaction. A crash must not leave a
     // completed operation eligible for a later contradictory reversal.

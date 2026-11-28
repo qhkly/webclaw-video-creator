@@ -81,6 +81,7 @@ const enUS: typeof zhCN = {
     cli: 'Agent',
     cliAuto: 'Auto (recommended)',
     notInstalled: 'not installed',
+    compliancePending: 'temporarily disabled pending compliance verification',
     model: 'Model',
     modelPlaceholder: 'Leave empty for the CLI default',
     approval: 'Confirmation',

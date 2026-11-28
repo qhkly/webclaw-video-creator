@@ -139,7 +139,7 @@
       <article class="step" data-reveal>
         <span class="num">01</span>
         <h3>Draft the script</h3>
-        <p>Start from an idea, an outline, or a lesson plan. The AI director — your own Claude&nbsp;Code, Codex, or ChatGPT session — turns it into a scene-by-scene script you can edit as plain text.</p>
+        <p>Start from an idea, an outline, or a lesson plan. The AI director — your own Claude&nbsp;Code or ChatGPT session — turns it into a scene-by-scene script you can edit as plain text.</p>
         <div class="viz"><span class="node">idea</span><span class="arrow">→</span><span class="node hot">AI</span><span class="arrow">→</span><span class="node">scenes</span></div>
       </article>
       <article class="step" data-reveal>
@@ -174,7 +174,7 @@
       <article class="card wide" data-reveal>
         <div class="ico"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="16" rx="2.5"/><path d="M13 9l4 3-4 3zM8.5 9.5v5"/></svg></div>
         <h3>AI Director</h3>
-        <p>The app exposes its editing tools to an AI coding agent you already run — Claude&nbsp;Code or Codex on your machine, or a ChatGPT session connected through an OpenAI MCP tunnel. The agent drafts scripts, adjusts scenes, and triggers voiceover or image generation for you. It gets only the video tools, never a shell, and every write waits for your approval.</p>
+        <p>The app exposes its editing tools to an AI coding agent you already run — Claude&nbsp;Code on your machine, or a ChatGPT session connected through an OpenAI MCP tunnel. The agent drafts scripts, adjusts scenes, and triggers voiceover or image generation for you. The built-in director is restricted to video tools. Codex CLI directing is temporarily unavailable pending isolation verification; image generation through Codex OAuth is separate.</p>
       </article>
 
       <article class="card" data-reveal>
@@ -198,7 +198,7 @@
       <article class="card" data-reveal>
         <div class="ico"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="13" height="13" rx="2.5"/><path d="M8 21h8.5a4.5 4.5 0 0 0 4.5-4.5V8"/><circle cx="11" cy="11" r="2.6"/></svg></div>
         <h3>AI images, your account</h3>
-        <p>Scene images are generated with GPT Image through your own ChatGPT/Codex login — no API key to buy — and auto-cropped to 16:9, 9:16, or 1:1 for the scene.</p>
+        <p>Scene images are generated with GPT Image through your own ChatGPT/Codex login — no separate provider API key to buy; screened generation credits are required — and auto-cropped to 16:9, 9:16, or 1:1 for the scene.</p>
       </article>
 
       <article class="card" data-reveal>
@@ -227,7 +227,7 @@
       <span class="chip">FFmpeg</span>
       <span class="chip">Tauri</span>
     </div>
-    <p class="note">AI features run through the accounts you already have: the app drives your local Claude Code or Codex install, or your ChatGPT login via OpenAI's MCP tunnel. Model usage is billed by your providers to your own accounts — Video Creator does not resell AI access.</p>
+    <p class="note">AI features run through the accounts you already have: the app drives your local Claude Code install, or your ChatGPT login via OpenAI's MCP tunnel. Model usage is billed by your providers to your own accounts — Model-provider charges are separate from Creem generation credits. Each image and final template video render requires content screening and sufficient generation credits.</p>
   </div>
 </section>
 
@@ -242,8 +242,8 @@
         <p class="price">$0<small> forever</small></p>
         <p class="price-sub">no purchase, no card</p>
         <ul>
-          <li>AI Director with your own Claude Code, Codex, or ChatGPT</li>
-          <li>AI cleanup and GPT Image generation with your own account/quota</li>
+          <li>AI Director with your own Claude Code or ChatGPT</li>
+          <li>AI cleanup with your own account; image and template video generation require screened credits</li>
           <li>Basic cutting and local video tools</li>
           <li>720p export with a watermark</li>
           <li>Personal, non-commercial use</li>
@@ -323,7 +323,7 @@
     <div class="faq">
       <details open>
         <summary>Do I need my own AI accounts?</summary>
-        <p>Yes. The AI features drive agents and accounts you already have: a local Claude Code or Codex install, or your ChatGPT login. Model usage is billed by your provider to your own account — Video Creator does not include or resell AI quota.</p>
+        <p>Yes. The AI features drive agents and accounts you already have: a local Claude Code install, or your ChatGPT login. Model usage is billed by your provider to your own account — Image and template video generation additionally consume screened Creem generation credits.</p>
       </details>
       <details>
         <summary>Can it generate video clips with AI?</summary>
@@ -339,11 +339,11 @@
       </details>
       <details>
         <summary>How does licensing work?</summary>
-        <p>The free tier needs no purchase: AI Director, AI cleanup, image generation through your own connected AI accounts, basic editing, and 720p watermarked export are available for personal use. A Pro subscription — monthly or yearly in the WebClaw Store — unlocks up to 4K export without a watermark plus a commercial-use license. Your projects and exported videos always stay on your disk.</p>
+        <p>The free tier needs no purchase: AI Director, AI cleanup, basic editing and 720p watermarked export are available for personal use. Image and template video generation require sufficient moderated credits, regardless of license tier. A Pro subscription — monthly or yearly in the WebClaw Store — unlocks up to 4K export without a watermark plus a commercial-use license. Your projects and exported videos always stay on your disk.</p>
       </details>
       <details>
         <summary>Where do my projects and footage live?</summary>
-        <p>On your machine. Projects, media, and renders are local files. AI features send only what you approve — a prompt, a script section — directly to your own provider account.</p>
+        <p>On your machine. Projects, media, and renders are local files. AI features send approved content to your connected provider. Generation prompts and template scene text are also sent to Creem for moderation and credit accounting; local asset paths and binary media are excluded from those requests.</p>
       </details>
       <details>
         <summary>Is it open source?</summary>

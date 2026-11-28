@@ -96,7 +96,7 @@ export default function AgentPage() {
   }, [lastItem, toolNames, refreshSnapshot]);
 
   const activeCli = store.clis.find((cli) => cli.id === (store.runCli ?? (store.cliChoice === 'auto' ? store.clis.find((item) => item.available)?.id : store.cliChoice)));
-  const anyCli = store.clis.some((cli) => cli.available);
+  const anyCli = store.clis.some((cli) => cli.available && (store.cliChoice === 'auto' || cli.id === store.cliChoice));
   const latestRender = snapshot?.renders[0];
 
   async function start() {
@@ -181,7 +181,7 @@ export default function AgentPage() {
                 <option value="auto">{t.agent.cliAuto}</option>
                 {store.clis.map((cli) => (
                   <option key={cli.id} value={cli.id} disabled={!cli.available}>
-                    {cli.label} {cli.available ? `(${cli.version})` : `— ${t.agent.notInstalled}`}
+                    {cli.label} {cli.id === "codex" ? `— ${t.agent.compliancePending}` : cli.available ? `(${cli.version})` : `— ${t.agent.notInstalled}`}
                   </option>
                 ))}
               </select>

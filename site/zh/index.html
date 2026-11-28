@@ -139,7 +139,7 @@
       <article class="step" data-reveal>
         <span class="num">01</span>
         <h3>起草脚本</h3>
-        <p>从一个想法、一份大纲或课程提纲开始。AI 导演——你自己的 Claude&nbsp;Code、Codex 或 ChatGPT 会话——把它变成逐场景的脚本，纯文本随时可改。</p>
+        <p>从一个想法、一份大纲或课程提纲开始。AI 导演——你自己的 Claude&nbsp;Code 或 ChatGPT 会话——把它变成逐场景的脚本，纯文本随时可改。</p>
         <div class="viz"><span class="node">想法</span><span class="arrow">→</span><span class="node hot">AI</span><span class="arrow">→</span><span class="node">场景</span></div>
       </article>
       <article class="step" data-reveal>
@@ -174,7 +174,7 @@
       <article class="card wide" data-reveal>
         <div class="ico"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="16" rx="2.5"/><path d="M13 9l4 3-4 3zM8.5 9.5v5"/></svg></div>
         <h3>AI 导演</h3>
-        <p>应用把自己的剪辑工具通过 MCP 暴露给你正在用的 AI 编程智能体——本机的 Claude&nbsp;Code、Codex，或通过 OpenAI MCP 隧道接入的 ChatGPT 会话。智能体可以起草脚本、调整场景、触发配音和配图生成；但它只能拿到视频工具，拿不到 shell，任何写入操作都要等你批准。</p>
+        <p>应用把自己的剪辑工具通过 MCP 暴露给你正在用的 AI 编程智能体——本机的 Claude&nbsp;Code，或通过 OpenAI MCP 隧道接入的 ChatGPT 会话。智能体可以起草脚本、调整场景、触发配音和配图生成；内置导演限制为视频工具。Codex CLI 导演暂时停用，等待隔离验证；Codex OAuth 图片生成是独立功能。</p>
       </article>
 
       <article class="card" data-reveal>
@@ -198,7 +198,7 @@
       <article class="card" data-reveal>
         <div class="ico"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="13" height="13" rx="2.5"/><path d="M8 21h8.5a4.5 4.5 0 0 0 4.5-4.5V8"/><circle cx="11" cy="11" r="2.6"/></svg></div>
         <h3>用自己的 ChatGPT 生成配图</h3>
-        <p>场景配图通过你自己的 ChatGPT/Codex 登录调用 GPT Image 生成——不用另买 API key——并自动裁剪为 16:9、9:16 或 1:1。</p>
+        <p>场景配图通过你自己的 ChatGPT/Codex 登录调用 GPT Image 生成——无需另买模型服务商 API key，但需要审核积分——并自动裁剪为 16:9、9:16 或 1:1。</p>
       </article>
 
       <article class="card" data-reveal>
@@ -227,7 +227,7 @@
       <span class="chip">FFmpeg</span>
       <span class="chip">Tauri</span>
     </div>
-    <p class="note">AI 功能走你已有的账号：应用驱动本机的 Claude Code 或 Codex，或通过 OpenAI 的 MCP 隧道接入你的 ChatGPT 登录。模型用量由你的服务商直接向你的账号计费——Video Creator 不转售任何 AI 额度。</p>
+    <p class="note">AI 功能走你已有的账号：应用驱动本机的 Claude Code，或通过 OpenAI 的 MCP 隧道接入你的 ChatGPT 登录。模型用量由你的服务商直接向你的账号计费——模型服务商收费与 Creem 生成积分独立。每次图片及最终模板视频生成均须经过内容审核，并消耗积分。</p>
   </div>
 </section>
 
@@ -242,8 +242,8 @@
         <p class="price">¥0<small> 永久</small></p>
         <p class="price-sub">无需购买，无需付款</p>
         <ul>
-          <li>AI 导演：使用你自己的 Claude Code、Codex 或 ChatGPT</li>
-          <li>AI 一键清理与 GPT Image 生图：使用你自己的账号 / 额度</li>
+          <li>AI 导演：使用你自己的 Claude Code 或 ChatGPT</li>
+          <li>AI 一键清理使用自有账号；生图与模板视频生成需要审核积分</li>
           <li>基础剪辑与本地视频工具</li>
           <li>720p 带水印导出</li>
           <li>个人非商用</li>
@@ -323,7 +323,7 @@
     <div class="faq">
       <details open>
         <summary>需要我自己的 AI 账号吗？</summary>
-        <p>需要。AI 功能驱动的是你已有的智能体和账号：本机的 Claude Code 或 Codex，或你的 ChatGPT 登录。模型用量由服务商直接向你的账号计费——Video Creator 不包含也不转售 AI 额度。</p>
+        <p>需要。AI 功能驱动的是你已有的智能体和账号：本机的 Claude Code，或你的 ChatGPT 登录。模型用量由服务商直接向你的账号计费——图片与模板视频生成另外消耗经过审核的 Creem 生成积分。</p>
       </details>
       <details>
         <summary>它能用 AI 直接生成视频片段吗？</summary>
@@ -339,11 +339,11 @@
       </details>
       <details>
         <summary>授权方式是怎样的？</summary>
-        <p>免费版无需购买：AI 导演、AI 一键清理、通过你自己的 AI 账号生成配图、基础剪辑，以及 720p 带水印导出均可使用，限个人非商用。Pro 会员在 WebClaw 商店按月或按年订阅，解锁最高 4K 无水印导出和商用授权。你的项目和已导出视频始终留在你的磁盘上。</p>
+        <p>免费版无需购买：AI 导演、AI 一键清理、基础剪辑及 720p 带水印导出可用于个人非商用。无论授权档位，图片及模板视频生成均须有足够的审核积分。Pro 会员在 WebClaw 商店按月或按年订阅，解锁最高 4K 无水印导出和商用授权。你的项目和已导出视频始终留在你的磁盘上。</p>
       </details>
       <details>
         <summary>我的项目和素材放在哪里？</summary>
-        <p>在你自己的电脑上。项目、媒体和渲染结果都是本地文件。AI 功能只发送你批准的内容——一段提示词、一节脚本——并且直达你自己的服务商账号。</p>
+        <p>在你自己的电脑上。项目、媒体和渲染结果都是本地文件。AI 功能将经批准的内容发送给所连接的服务商。生成提示词及模板场景文字也会发送至 Creem 用于审核和积分记账；审核请求不包含本地素材文件及路径。</p>
       </details>
       <details>
         <summary>是开源软件吗？</summary>

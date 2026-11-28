@@ -96,7 +96,7 @@ pub async fn agent_detect_clis() -> Result<Vec<AgentCliInfo>, String> {
         result.push(AgentCliInfo {
             id: id.to_string(),
             label: label.to_string(),
-            available: path.is_some() && version.is_some(),
+            available: id == "claude_code" && path.is_some() && version.is_some(),
             path: path.map(|path| path.to_string_lossy().to_string()),
             version,
         });
@@ -122,14 +122,12 @@ pub async fn agent_start(app: AppHandle, params: AgentStartParams) -> Result<Age
         "auto" => {
             if which("claude").is_some() {
                 "claude_code"
-            } else if which("codex").is_some() {
-                "codex"
             } else {
-                return Err("未检测到 Claude Code 或 Codex CLI，请先安装并登录其中一个".to_string());
+                return Err("未检测到 Claude Code；Codex 导演暂时停用，等待生成审核隔离验证".to_string());
             }
         }
         "claude_code" => "claude_code",
-        "codex" => "codex",
+        "codex" => return Err("Codex director is temporarily disabled pending generation compliance isolation verification.".to_string()),
         other => return Err(format!("不支持的 CLI：{other}")),
     };
     let approval = match params.approval.as_deref().unwrap_or("auto") {

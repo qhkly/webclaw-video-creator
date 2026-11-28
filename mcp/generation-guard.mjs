@@ -68,10 +68,17 @@ export const withModeratedOperation = async ({ kind, prompt, generate, validate,
     result = await generate();
     if (!(await validate(result))) throw new Error('Generation returned no usable output.');
   } catch (error) {
-    try {
-      const result = await finish('failed');
-      if (result.state !== 'refunded') report('Generation failed; credit reconciliation requires review.');
-    } catch { report('Generation failed; credit reconciliation pending.'); }
+    let settlement;
+    try { settlement = await finish('failed'); } catch {
+      report('Generation failed; credit reconciliation pending.');
+    }
+    if (settlement?.state === 'failure_review_required') {
+      const reference = settlement.generationId;
+      const message = 'Generation failed. Credits require review; contact support with generation reference ' + reference + '.';
+      report(message);
+      throw new Error(message, { cause: error });
+    }
+    if (settlement && settlement.state !== 'refunded') report('Generation failed; credit reconciliation requires review.');
     throw error;
   }
   // A successful model result must not be refunded just because recording
