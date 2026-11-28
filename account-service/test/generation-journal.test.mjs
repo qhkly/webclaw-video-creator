@@ -172,3 +172,51 @@ test('live failure claims cannot automatically refund a successful local generat
   assert.equal(records.get('audit:' + first.body.generationId).transactionId, 'cct_one');
   assert.equal(records.has('active-generation'), false);
 });
+
+test('operator reconciles verified failed live generation exactly once, using only original debit', async () => {
+  const { request, journal, calls } = setup({}, 'live');
+  const first = await request('begin', { requestId, prompt });
+  const generationId = first.body.generationId;
+  const review = async (body) => {
+    const response = await journal.fetch(new Request('https://internal/generation', { method: 'POST', body: JSON.stringify({ action: 'operator_review', body: { generationId, ...body } }) }));
+    return { status: response.status, body: await response.json() };
+  };
+  assert.equal((await review({ decision: 'approve_refund', ticket: 'ticket-1' })).status, 404);
+  await request('finish', { requestId, outcome: 'failed' });
+  assert.equal((await review({ decision: 'inspect' })).body.state, 'failure_review_required');
+  assert.equal((await review({ decision: 'approve_refund', ticket: '' })).status, 400);
+  const result = await review({ decision: 'approve_refund', ticket: 'ticket-1', transactionId: 'cct_foreign' });
+  assert.equal(result.body.state, 'refunded');
+  assert.equal(result.body.reversalId, 'cct_reverse');
+  assert.equal((await review({ decision: 'approve_refund', ticket: 'ticket-1' })).body.state, 'refunded');
+  assert.equal(calls.filter(([type]) => type === 'reverse').length, 1);
+  assert.deepEqual(calls.find(([type]) => type === 'reverse')[1], { accountId: 'cca_one', transactionId: 'cct_one' });
+  assert.equal((await request('finish', { requestId, outcome: 'failed' })).body.state, 'refunded');
+});
+
+test('operator cannot refund completed generations and must verify debit identity', async () => {
+  const { request, journal, calls } = setup({ lookupDebit: async () => 'cct_other' }, 'live');
+  const a = await request('begin', { requestId, prompt });
+  await request('finish', { requestId, outcome: 'success' });
+  const b = await request('begin', { requestId: requestId2, prompt });
+  await request('finish', { requestId: requestId2, outcome: 'failed' });
+  const review = async generationId => journal.fetch(new Request('https://internal/generation', { method: 'POST', body: JSON.stringify({ action: 'operator_review', body: { generationId, decision: 'approve_refund', ticket: 'ticket-2' } }) }));
+  assert.equal((await review(a.body.generationId)).status, 409);
+  assert.equal((await review(b.body.generationId)).status, 409);
+  assert.ok(!calls.some(([type]) => type === 'reverse'));
+});
+
+test('operator reversal failure remains retryable with same ticket', async () => {
+  let attempts = 0;
+  const { request, journal } = setup({ reverse: async () => { if (++attempts === 1) throw new CreditError('credits_unavailable'); return 'cct_reverse'; } }, 'live');
+  const first = await request('begin', { requestId, prompt });
+  await request('finish', { requestId, outcome: 'failed' });
+  const review = async (decision, ticket) => {
+    const response = await journal.fetch(new Request('https://internal/generation', { method: 'POST', body: JSON.stringify({ action: 'operator_review', body: { generationId: first.body.generationId, decision, ticket } }) }));
+    return { status: response.status, body: await response.json() };
+  };
+  assert.equal((await review('approve_refund', 'ticket-3')).status, 503);
+  assert.equal((await review('inspect')).body.state, 'review_reversal_pending');
+  assert.equal((await review('approve_refund', 'other')).status, 409);
+  assert.equal((await review('approve_refund', 'ticket-3')).body.state, 'refunded');
+});

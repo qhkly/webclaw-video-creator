@@ -64,3 +64,23 @@ Codex CLI directing is temporarily blocked before spawning and is marked unavail
 The live Worker refuses to activate unless CREEM_GENERATION_LIVE_READY=1, in addition to the live API key and explicit costs. Keep it unset before approval. Sandbox retains automatic exact-transaction reversal; a live client-reported failure after a permit has been issued is recorded as failure_review_required, with the original transaction and a generation reference. A customer must be able to submit that reference to support and receive a verified reversal when generation actually failed. The live operator reconciliation workflow and its SLA still need implementation/validation before enabling live mode; this is a safeguard, not a completed refund service. Never claim a refund merely from a desktop message. Ambiguous debits before a permit retain the existing reconciliation logic.
 
 The bilingual website now distinguishes license rights, provider usage, and generation credits; no free unlimited generation claim is intended. The new site and desktop changes remain unshipped pending complete acceptance.
+
+### Operator reconciliation and payment acceptance
+The operator endpoint is disabled unless a separate high-entropy GENERATION_REVIEW_SECRET is configured as a Worker secret. Use an independent secret for each environment; never ship it in desktop resources, Git, or Store checkout. Configure it securely outside the repository. The operator must verify the actual failed provider/render evidence and customer support ticket before approving; the tool cannot independently authenticate that evidence. Do not use it to reverse successful generations or unrelated charges.
+
+Read-only inspection:
+```sh
+node scripts/generation-review.mjs test inspect AUTH_USER_ID GENERATION_ID
+```
+After validating evidence and recording the support ticket:
+```sh
+node scripts/generation-review.mjs test approve_refund AUTH_USER_ID GENERATION_ID TICKET_ID --verified-failure
+```
+The exact original debit is looked up and checked against its audit record before reversal. Approval is persisted before calling Creem. A failed or ambiguous reversal remains pending and can be retried with the same ticket. Completed generation records are ineligible. The operator workflow still requires staffed support, a published refund SLA, and real environment validation; the secret is not provisioned by this commit.
+
+Payment acceptance evidence (per environment, not mock tests):
+- Confirm both subscription product IDs, actual prices, billing periods and moderated credit delivery features. Choose the amount granted and carry-over policy before accepting sales.
+- Buy using a dedicated sandbox identity; verify Creem automatically credits the same wallet bound to the Auth user. Confirm no webhook duplicates the grant.
+- Verify every image/video spend has a unique reference and a moderation ID, rejected requests do not spend, and a real failed generation restores the original balance. Verify renewal and cancellation/refund behavior separately.
+- Keep live activation disabled until production moderation and the payment chain have been verified with approved credentials and the website/release accurately reflect the service.
+- A future hosted video-model adapter must call the same authorization and settlement workflow; enforce the provider's safety settings, inspect outputs, and set a price that covers model cost before making it available. Do not advertise or sell it before implementation.

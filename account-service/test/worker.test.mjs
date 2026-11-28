@@ -311,3 +311,22 @@ test('no response ever contains the store secret', async () => {
     assert.ok(!(await res.text()).includes(SECRET));
   }
 });
+
+test('operator route requires a separately configured high-entropy credential and forwards only validated fields', async () => {
+  const generationId = '11111111-1111-4111-8111-111111111111';
+  const secret = 'operator-test-secret-longer-than-thirty-two-characters';
+  let forwarded;
+  env.GENERATION_JOURNAL = {
+    idFromName: sub => { assert.equal(sub, SUB); return sub; },
+    get: () => ({ fetch: async (_url, init) => { forwarded = JSON.parse(init.body); return Response.json({ state: 'failure_review_required' }); } }),
+  };
+  const call = async (token, body = { authUserId: SUB, generationId, decision: 'inspect' }) =>
+    worker.fetch(new Request('https://worker.test/v1/operator/generation-review', { method: 'POST', headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' }, body: JSON.stringify(body) }), env);
+  assert.equal((await call(secret)).status, 403);
+  env.GENERATION_REVIEW_SECRET = secret;
+  assert.equal((await call('wrong')).status, 403);
+  assert.equal((await call(secret, { authUserId: SUB, generationId, decision: 'approve_refund' })).status, 400);
+  assert.equal(forwarded, undefined);
+  assert.equal((await call(secret)).status, 200);
+  assert.deepEqual(forwarded, { action: 'operator_review', body: { generationId, decision: 'inspect' } });
+});

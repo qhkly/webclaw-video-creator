@@ -150,9 +150,44 @@ export class GenerationJournal {
     return this.settle({ ...operation, transactionId }, 'refunded');
   };
 
+  // Only the Worker operator route may reach this action. The authenticated
+  // customer route fixes the action server-side and cannot select it.
+  operatorReview = async ({ generationId, decision, ticket }) => {
+    if (!REQUEST_RE.test(generationId ?? '') || !['inspect', 'approve_refund'].includes(decision)) return fail('invalid_review_request', 400);
+    const key = 'audit:' + generationId;
+    const audit = await this.storage.get(key);
+    if (!audit) return fail('generation_not_found', 404);
+    const view = (record) => ({
+      generationId, state: record.state, kind: record.kind, cost: record.cost,
+      transactionId: record.transactionId, createdAt: record.createdAt,
+      settledAt: record.settledAt, reviewTicket: record.reviewTicket,
+      reversalId: record.reversalId,
+    });
+    if (decision === 'inspect') return reply(view(audit));
+    if (typeof ticket !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(ticket)) return fail('invalid_review_request', 400);
+    if (audit.state === 'refunded') return reply(view(audit));
+    if (!['failure_review_required', 'completion_unconfirmed', 'review_reversal_pending'].includes(audit.state)) return fail('review_not_eligible', 409);
+    if (!audit.transactionId || !audit.accountId) return fail('review_missing_debit', 409);
+    if (audit.state === 'review_reversal_pending' && audit.reviewTicket !== ticket) return fail('review_ticket_mismatch', 409);
+    const client = this.client();
+    if (await client.lookupDebit(audit) !== audit.transactionId) return fail('review_debit_mismatch', 409);
+    // Persist the operator approval before the external call. A lost response
+    // leaves an explicitly retryable record, not a fictitious refund.
+    const pending = { ...audit, state: 'review_reversal_pending', reviewTicket: ticket };
+    await this.storage.put(key, pending);
+    const reversalId = await client.reverse({ accountId: audit.accountId, transactionId: audit.transactionId });
+    const refunded = { ...pending, state: 'refunded', reversalId, reviewedAt: Date.now() };
+    await this.storage.transaction(async tx => {
+      await tx.put(key, refunded);
+      await tx.put('result:' + audit.requestId, { state: 'refunded', generationId });
+    });
+    return reply(view(refunded));
+  };
+
   fetch = (request) => this.serial(async () => {
     try {
       const { action, identity, body } = await request.json();
+      if (action === 'operator_review') return await this.operatorReview(body ?? {});
       if (!validIdentity(identity)) return fail('invalid_session', 401);
       const client = this.client();
       if (action === 'wallet') {
