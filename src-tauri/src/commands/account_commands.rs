@@ -363,6 +363,8 @@ fn authorize_url(origin: &str, redirect_uri: &str, state: &str, challenge: &str,
             .append_pair("state", state)
             .append_pair("code_challenge", challenge)
             .append_pair("code_challenge_method", "S256")
+            // Explicit product login requires account confirmation, never a global AUTH logout.
+            .append_pair("prompt", "select_account")
             .append_pair("brand", AUTH_CLIENT_ID);
         if let Some(lang) = lang.filter(|value| !value.is_empty() && value.len() <= 16) {
             query.append_pair("lang", lang);
@@ -485,6 +487,9 @@ pub async fn current_limits<R: TauriRuntime>(app: &AppHandle<R>) -> PlanLimits {
 }
 
 async fn emit_changed(app: &AppHandle) -> AccountView {
+    // Serialize entitlement snapshots with account writes/logout. A stale snapshot
+    // must not overwrite the free-plan file after the account was cleared.
+    let _guard = io_lock().lock().await;
     let view = current_view(app).await;
     write_entitlement_file(app, &view.limits).await;
     let _ = app.emit(ACCOUNT_CHANGED_EVENT, &view);
@@ -780,7 +785,19 @@ async fn complete_login(app: &AppHandle, code: &str, redirect_uri: &str, verifie
     Ok(())
 }
 
-fn cancel_login_task() {
+/// Serialize explicit start/cancel/logout commands. Background refresh and login
+/// commits are separately protected by io_lock.
+fn login_control_lock() -> &'static tokio::sync::Mutex<()> {
+    static LOCK: OnceLock<tokio::sync::Mutex<()>> = OnceLock::new();
+    LOCK.get_or_init(|| tokio::sync::Mutex::new(()))
+}
+
+async fn cancel_login_task() {
+    // Do not abort a task during its account/entitlement file writes: Tokio filesystem
+    // operations already dispatched to blocking threads may outlive an aborted future.
+    // Waiting for the I/O lock first means either the committed login can be cleared
+    // by logout, or the still-in-flight task can be aborted before it ever saves.
+    let _guard = io_lock().lock().await;
     let task = with_runtime(|rt| {
         rt.login_status = "idle";
         rt.login_error = None;
@@ -789,6 +806,7 @@ fn cancel_login_task() {
     });
     if let Some(task) = task {
         task.abort();
+        let _ = task.await;
     }
 }
 
@@ -799,7 +817,8 @@ pub async fn account_get(app: AppHandle) -> Result<AccountView, String> {
 
 #[tauri::command]
 pub async fn account_start_login(app: AppHandle, lang: Option<String>) -> Result<AccountView, String> {
-    cancel_login_task();
+    let _control = login_control_lock().lock().await;
+    cancel_login_task().await;
     let (listener, port) = bind_loopback().await?;
     let pkce = Pkce::generate()?;
     let state = random_token(16)?;
@@ -841,13 +860,15 @@ pub async fn account_start_login(app: AppHandle, lang: Option<String>) -> Result
 
 #[tauri::command]
 pub async fn account_cancel_login(app: AppHandle) -> Result<AccountView, String> {
-    cancel_login_task();
+    let _control = login_control_lock().lock().await;
+    cancel_login_task().await;
     Ok(emit_changed(&app).await)
 }
 
 #[tauri::command]
 pub async fn account_logout(app: AppHandle) -> Result<AccountView, String> {
-    cancel_login_task();
+    let _control = login_control_lock().lock().await;
+    cancel_login_task().await;
     let session = {
         let _guard = io_lock().lock().await;
         let stored = load(&app).await;
@@ -1036,7 +1057,34 @@ mod tests {
         assert_eq!(q["state"], "st");
         assert_eq!(q["code_challenge"], "ch");
         assert_eq!(q["code_challenge_method"], "S256");
+        assert_eq!(q["prompt"], "select_account");
         assert_eq!(q["lang"], "zh-CN");
+    }
+
+    #[tokio::test]
+    async fn cancel_waits_until_account_write_commits_before_aborting_login() {
+        use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
+        let (entered_tx, entered_rx) = tokio::sync::oneshot::channel();
+        let (finish_tx, finish_rx) = tokio::sync::oneshot::channel();
+        let committed = Arc::new(AtomicBool::new(false));
+        let task_committed = Arc::clone(&committed);
+        let task = tauri::async_runtime::spawn(async move {
+            let guard = io_lock().lock().await;
+            entered_tx.send(()).unwrap();
+            finish_rx.await.unwrap();
+            task_committed.store(true, Ordering::SeqCst);
+            drop(guard);
+            // Simulates the login continuation still running after its durable write.
+            std::future::pending::<()>().await;
+        });
+        with_runtime(|rt| rt.login_task = Some(task));
+        entered_rx.await.unwrap();
+        let mut cancel = tokio::spawn(cancel_login_task());
+        assert!(tokio::time::timeout(Duration::from_millis(20), &mut cancel).await.is_err());
+        finish_tx.send(()).unwrap();
+        cancel.await.unwrap();
+        assert!(committed.load(Ordering::SeqCst));
+        assert!(with_runtime(|rt| rt.login_task.is_none()));
     }
 
     #[test]
